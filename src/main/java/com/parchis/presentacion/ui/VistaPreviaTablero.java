@@ -114,11 +114,11 @@ public class VistaPreviaTablero extends JPanel {
         dibujarCasa(g, x, y + s - casa, casa, Tema.VERDE);
         dibujarCasa(g, x + s - casa, y + s - casa, casa, Tema.AMARILLO);
 
-        // 4 brazos del tablero (3x4 celdas cada brazo) + casillas seguras doradas
-        dibujarBrazo(g, x + casa, y, celda, true, false);                // Arriba
-        dibujarBrazo(g, x + casa, y + s - casa, celda, true, true);      // Abajo
-        dibujarBrazo(g, x, y + casa, celda, false, false);               // Izquierda
-        dibujarBrazo(g, x + s - casa, y + casa, celda, false, true);     // Derecha
+        // 4 brazos del tablero (3x4 celdas cada brazo) + casillas seguras doradas y salida de color
+        dibujarBrazo(g, x + casa, y, celda, true, false, Tema.ROJO);                // Arriba (salida Roja)
+        dibujarBrazo(g, x + casa, y + s - casa, celda, true, true, Tema.AMARILLO);   // Abajo (salida Amarilla)
+        dibujarBrazo(g, x, y + casa, celda, false, false, Tema.VERDE);              // Izquierda (salida Verde)
+        dibujarBrazo(g, x + s - casa, y + casa, celda, false, true, Tema.AZUL);     // Derecha (salida Azul)
 
         // Meta central
         double mx = x + casa;
@@ -164,9 +164,10 @@ public class VistaPreviaTablero extends JPanel {
         }
     }
 
-    private void dibujarBrazo(Graphics2D g, double x, double y, double celda, boolean vertical, boolean invertido) {
+    private void dibujarBrazo(Graphics2D g, double x, double y, double celda, boolean vertical, boolean invertido, Color colorSalida) {
         int filas = vertical ? 4 : 3;
         int cols = vertical ? 3 : 4;
+        // Índice 0 = casilla de salida del color correspondiente (siempre segura desde 1)
         int[][] segurasPos;
         if (vertical) {
             segurasPos = !invertido
@@ -186,6 +187,7 @@ public class VistaPreviaTablero extends JPanel {
                         ? (c == 1 && (!invertido ? f >= 1 : f <= 2))
                         : (f == 1 && (!invertido ? c >= 1 : c <= 2));
 
+                boolean esSalida = (segurasPos[0][0] == f && segurasPos[0][1] == c);
                 boolean esSegura = false;
                 for (int k = 0; k < Math.min(seguras, segurasPos.length); k++) {
                     if (segurasPos[k][0] == f && segurasPos[k][1] == c) {
@@ -194,7 +196,10 @@ public class VistaPreviaTablero extends JPanel {
                     }
                 }
 
-                if (esSegura) {
+                if (esSalida) {
+                    int alpha = Math.round(180 + 75 * pulsoBrillo);
+                    g.setColor(new Color(colorSalida.getRed(), colorSalida.getGreen(), colorSalida.getBlue(), alpha));
+                } else if (esSegura) {
                     int alpha = Math.round(190 + 65 * pulsoBrillo);
                     g.setColor(new Color(Tema.DORADO_HOVER.getRed(), Tema.DORADO_HOVER.getGreen(), Tema.DORADO_HOVER.getBlue(), alpha));
                 } else if (esPasilloCentral) {
@@ -203,9 +208,20 @@ public class VistaPreviaTablero extends JPanel {
                     g.setColor(new Color(0x2F, 0x13, 0x38));
                 }
                 g.fill(new RoundRectangle2D.Double(cx + 1, cy + 1, celda - 2, celda - 2, 4, 4));
-                g.setColor(new Color(Tema.DORADO.getRed(), Tema.DORADO.getGreen(), Tema.DORADO.getBlue(), 60));
-                g.setStroke(new BasicStroke(0.8f));
-                g.draw(new RoundRectangle2D.Double(cx + 1, cy + 1, celda - 2, celda - 2, 4, 4));
+
+                if (esSalida) {
+                    // Borde dorado + círculo blanco interior para distinguir la casilla de salida segura
+                    g.setColor(Tema.DORADO_HOVER);
+                    g.setStroke(new BasicStroke(1.6f));
+                    g.draw(new RoundRectangle2D.Double(cx + 1, cy + 1, celda - 2, celda - 2, 4, 4));
+                    double dot = celda * 0.36;
+                    g.setColor(new Color(255, 255, 255, 220));
+                    g.fill(new Ellipse2D.Double(cx + (celda - dot) / 2.0, cy + (celda - dot) / 2.0, dot, dot));
+                } else {
+                    g.setColor(new Color(Tema.DORADO.getRed(), Tema.DORADO.getGreen(), Tema.DORADO.getBlue(), 60));
+                    g.setStroke(new BasicStroke(0.8f));
+                    g.draw(new RoundRectangle2D.Double(cx + 1, cy + 1, celda - 2, celda - 2, 4, 4));
+                }
             }
         }
     }
