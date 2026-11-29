@@ -10,12 +10,18 @@ import Presentacion.ControladorJuego;
 import Presentacion.ControladorSala;
 import Presentacion.ControlUnirsePartida;
 import Presentacion.ModeloPresentacion;
-import Presentacion.PantallaInicio;
 import Presentacion.PantallaLobby;
 import Presentacion.PantallaPartida;
 import Presentacion.PantallaUnirsePartida;
 import Presentacion.VentanaParchis;
+import com.parchis.aplicacion.ExcepcionRed;
+import com.parchis.aplicacion.IController;
+import com.parchis.dominio.ConfiguracionPartida;
+import com.parchis.presentacion.ControladorConfiguracion;
+import com.parchis.presentacion.PantallaConfiguracion;
+import com.parchis.presentacion.PantallaInicioPanel;
 import java.util.UUID;
+import javax.swing.JComponent;
 import javax.swing.JOptionPane;
 import javax.swing.SwingWorker;
 import javax.swing.SwingUtilities;
@@ -74,7 +80,13 @@ public class Parchis {
 
     /** Peer Host: crea una sala y espera a que se unan los demás jugadores. */
     public static VentanaParchis crearHost(int numJugadores, int puerto) throws Exception {
+        return crearHost(numJugadores, puerto, new ConfiguracionPartida());
+    }
+
+    /** Peer Host con configuración personalizada (CU-01). */
+    public static VentanaParchis crearHost(int numJugadores, int puerto, ConfiguracionPartida config) throws Exception {
         Juego juego = new Juego(ID_PARTIDA, numJugadores);
+        juego.setNumeroSalida(config.getNumDadoSalida());
         if (!juego.agregarJugador(new Jugador("J1", "Anfitrión", "avatar1", ColorJugador.ROJO))) {
             throw new IllegalStateException("No se pudo registrar al anfitrión");
         }
@@ -168,24 +180,59 @@ public class Parchis {
         return ventana;
     }
 
-    private static PantallaInicio crearPantallaInicio(VentanaParchis ventana) {
-        PantallaInicio inicio = new PantallaInicio();
-        inicio.getBotonUnirsePartida().addActionListener(e -> mostrarPantallaUnion(ventana, inicio));
-        inicio.getBotonCrearPartida().addActionListener(e -> {
-            try {
-                VentanaParchis host = crearHost(4, PUERTO_POR_DEFECTO);
-                host.setVisible(true);
-                ventana.dispose();
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(ventana,
-                        "No se pudo crear la partida: " + ex.getMessage(),
-                        "Parchís", JOptionPane.ERROR_MESSAGE);
-            }
-        });
+    private static JComponent crearPantallaInicio(VentanaParchis ventana) {
+        final JComponent[] refInicio = new JComponent[1];
+        PantallaInicioPanel inicio = new PantallaInicioPanel(
+                () -> mostrarPantallaConfiguracion(ventana, refInicio[0]),
+                () -> mostrarPantallaUnion(ventana, refInicio[0]),
+                null);
+        refInicio[0] = inicio;
         return inicio;
     }
 
-    private static void mostrarPantallaUnion(VentanaParchis ventana, PantallaInicio inicio) {
+    private static void mostrarPantallaConfiguracion(VentanaParchis ventana, JComponent inicio) {
+        com.parchis.presentacion.ModeloPresentacion modeloCu01 = new com.parchis.presentacion.ModeloPresentacion();
+        final VentanaParchis[] hostRef = new VentanaParchis[1];
+
+        IController controllerCu01 = new IController() {
+            @Override
+            public ConfiguracionPartida configurarNuevaPartida(int fichas, int seguras, int dadoSalida, int puerto) {
+                ConfiguracionPartida config = new ConfiguracionPartida(fichas, seguras, dadoSalida);
+                try {
+                    hostRef[0] = crearHost(4, puerto, config);
+                    return config;
+                } catch (Exception ex) {
+                    throw new ExcepcionRed("No se pudo abrir el puerto TCP " + puerto
+                            + " (" + ex.getMessage() + "). La creación de la partida fue revertida.");
+                }
+            }
+
+            @Override
+            public void cerrarSalaHost() {
+                if (hostRef[0] != null) {
+                    hostRef[0].dispose();
+                    hostRef[0] = null;
+                }
+            }
+        };
+
+        ControladorConfiguracion controladorCu01 = new ControladorConfiguracion(controllerCu01, modeloCu01);
+        PantallaConfiguracion pantallaConfig = new PantallaConfiguracion(
+                modeloCu01,
+                controladorCu01,
+                () -> ventana.mostrar(inicio),
+                config -> {
+                    if (hostRef[0] != null) {
+                        hostRef[0].setVisible(true);
+                        ventana.dispose();
+                    }
+                });
+        modeloCu01.agregarObservador(pantallaConfig);
+        pantallaConfig.mostrarFormulario();
+        ventana.mostrar(pantallaConfig);
+    }
+
+    private static void mostrarPantallaUnion(VentanaParchis ventana, JComponent inicio) {
         PantallaUnirsePartida pantalla = new PantallaUnirsePartida();
         pantalla.getBotonAtras().addActionListener(e -> ventana.mostrar(inicio));
         pantalla.setAccionSolicitarConexion(() -> solicitarConexion(ventana, pantalla));
