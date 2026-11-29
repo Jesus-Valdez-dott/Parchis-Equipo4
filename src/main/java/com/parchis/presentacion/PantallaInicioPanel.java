@@ -50,6 +50,10 @@ public class PantallaInicioPanel extends PanelFondo {
     private double parallaxY = 0;
 
     public PantallaInicioPanel(Runnable alCrearPartida) {
+        this(alCrearPartida, null, null);
+    }
+
+    public PantallaInicioPanel(Runnable alCrearPartida, Runnable alUnirse, Runnable alPersonalizar) {
         setLayout(new BorderLayout());
 
         // Parallax muy sutil en las fichas decorativas de los lados
@@ -100,10 +104,24 @@ public class PantallaInicioPanel extends PanelFondo {
             banner.ocultar();
             alCrearPartida.run();
         });
-        btnUnirse.addActionListener(e -> banner.mostrar(BannerMensaje.Tipo.INFO,
-                "Unirse a partida pertenece al caso de uso CU-02."));
-        btnPersonalizar.addActionListener(e -> banner.mostrar(BannerMensaje.Tipo.INFO,
-                "Personalizar jugador pertenece al caso de uso CU-03."));
+        btnUnirse.addActionListener(e -> {
+            if (alUnirse != null) {
+                banner.ocultar();
+                alUnirse.run();
+            } else {
+                banner.mostrar(BannerMensaje.Tipo.INFO,
+                        "Unirse a partida pertenece al caso de uso CU-02.");
+            }
+        });
+        btnPersonalizar.addActionListener(e -> {
+            if (alPersonalizar != null) {
+                banner.ocultar();
+                alPersonalizar.run();
+            } else {
+                banner.mostrar(BannerMensaje.Tipo.INFO,
+                        "Personalizar jugador está pendiente (CU-03).");
+            }
+        });
 
         centro.add(Box.createVerticalGlue());
         centro.add(logo);
