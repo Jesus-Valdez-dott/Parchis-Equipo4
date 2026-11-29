@@ -10,11 +10,14 @@ import Presentacion.ControladorJuego;
 import Presentacion.ControladorSala;
 import Presentacion.ControlUnirsePartida;
 import Presentacion.ModeloPresentacion;
+import Presentacion.PantallaConfiguracionPartida;
 import Presentacion.PantallaInicio;
 import Presentacion.PantallaLobby;
 import Presentacion.PantallaPartida;
 import Presentacion.PantallaUnirsePartida;
 import Presentacion.VentanaParchis;
+import com.parchis.dominio.ConfiguracionPartida;
+import com.parchis.dominio.ExcepcionParametroInvalido;
 import java.util.UUID;
 import javax.swing.JOptionPane;
 import javax.swing.SwingWorker;
@@ -74,7 +77,13 @@ public class Parchis {
 
     /** Peer Host: crea una sala y espera a que se unan los demás jugadores. */
     public static VentanaParchis crearHost(int numJugadores, int puerto) throws Exception {
+        return crearHost(numJugadores, puerto, new ConfiguracionPartida());
+    }
+
+    /** Peer Host con configuración personalizada (CU-01). */
+    public static VentanaParchis crearHost(int numJugadores, int puerto, ConfiguracionPartida config) throws Exception {
         Juego juego = new Juego(ID_PARTIDA, numJugadores);
+        juego.setNumeroSalida(config.getNumDadoSalida());
         if (!juego.agregarJugador(new Jugador("J1", "Anfitrión", "avatar1", ColorJugador.ROJO))) {
             throw new IllegalStateException("No se pudo registrar al anfitrión");
         }
@@ -171,18 +180,44 @@ public class Parchis {
     private static PantallaInicio crearPantallaInicio(VentanaParchis ventana) {
         PantallaInicio inicio = new PantallaInicio();
         inicio.getBotonUnirsePartida().addActionListener(e -> mostrarPantallaUnion(ventana, inicio));
-        inicio.getBotonCrearPartida().addActionListener(e -> {
+        inicio.getBotonCrearPartida().addActionListener(e -> mostrarPantallaConfiguracion(ventana, inicio));
+        return inicio;
+    }
+
+    private static void mostrarPantallaConfiguracion(VentanaParchis ventana, PantallaInicio inicio) {
+        PantallaConfiguracionPartida configPanel = new PantallaConfiguracionPartida();
+        configPanel.getBotonVolver().addActionListener(e -> ventana.mostrar(inicio));
+        configPanel.getBotonCrearPartida().addActionListener(e -> {
+            int fichas = configPanel.getSelectorFichasPorJugador().getValor();
+            int seguras = configPanel.getSelectorCasillasSeguras().getValor();
+            int salida = configPanel.getSelectorNumeroSalida().getValor();
+            int puerto;
             try {
-                VentanaParchis host = crearHost(4, PUERTO_POR_DEFECTO);
+                puerto = configPanel.getPuertoTcp();
+                if (puerto < 1 || puerto > 65535) {
+                    throw new NumberFormatException();
+                }
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(ventana,
+                        "Ingresa un puerto TCP válido entre 1 y 65535.",
+                        "Error de Red (TCP)", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            try {
+                ConfiguracionPartida config = new ConfiguracionPartida(fichas, seguras, salida);
+                VentanaParchis host = crearHost(4, puerto, config);
                 host.setVisible(true);
                 ventana.dispose();
+            } catch (ExcepcionParametroInvalido ex) {
+                JOptionPane.showMessageDialog(ventana, ex.getMessage(),
+                        "Error de Validación", JOptionPane.ERROR_MESSAGE);
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(ventana,
-                        "No se pudo crear la partida: " + ex.getMessage(),
-                        "Parchís", JOptionPane.ERROR_MESSAGE);
+                        "No se pudo abrir el puerto TCP " + puerto + " (" + ex.getMessage() + ").",
+                        "Error de Red (TCP)", JOptionPane.ERROR_MESSAGE);
             }
         });
-        return inicio;
+        ventana.mostrar(configPanel);
     }
 
     private static void mostrarPantallaUnion(VentanaParchis ventana, PantallaInicio inicio) {
