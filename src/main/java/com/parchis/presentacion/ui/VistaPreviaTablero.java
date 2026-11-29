@@ -167,16 +167,24 @@ public class VistaPreviaTablero extends JPanel {
     private void dibujarBrazo(Graphics2D g, double x, double y, double celda, boolean vertical, boolean invertido) {
         int filas = vertical ? 4 : 3;
         int cols = vertical ? 3 : 4;
-        int[][] segurasPos = vertical
-                ? new int[][]{{0, 1}, {2, 0}, {2, 2}, {1, 0}, {3, 2}}
-                : new int[][]{{1, 0}, {0, 2}, {2, 2}, {0, 1}, {2, 3}};
+        int[][] segurasPos;
+        if (vertical) {
+            segurasPos = !invertido
+                    ? new int[][]{{1, 0}, {0, 1}, {2, 2}, {3, 0}, {1, 2}}
+                    : new int[][]{{2, 2}, {3, 1}, {1, 0}, {0, 2}, {2, 0}};
+        } else {
+            segurasPos = !invertido
+                    ? new int[][]{{2, 1}, {1, 0}, {0, 2}, {2, 3}, {0, 1}}
+                    : new int[][]{{0, 2}, {1, 3}, {2, 1}, {0, 0}, {2, 2}};
+        }
 
         for (int f = 0; f < filas; f++) {
             for (int c = 0; c < cols; c++) {
                 double cx = x + c * celda;
                 double cy = y + f * celda;
-                boolean esPasilloCentral = vertical ? (c == 1 && f > 0 && !invertido || c == 1 && f < 3 && invertido)
-                        : (f == 1 && c > 0 && !invertido || f == 1 && c < 3 && invertido);
+                boolean esPasilloCentral = vertical
+                        ? (c == 1 && (!invertido ? f >= 1 : f <= 2))
+                        : (f == 1 && (!invertido ? c >= 1 : c <= 2));
 
                 boolean esSegura = false;
                 for (int k = 0; k < Math.min(seguras, segurasPos.length); k++) {

@@ -72,7 +72,7 @@ public class PantallaConfiguracion extends PanelFondo implements IObservadorPart
     private final VistaPreviaTablero vistaPrevia = new VistaPreviaTablero();
 
     private final JPanel panelAvanzado = new JPanel(new BorderLayout(12, 4));
-    private final JButton btnToggleAvanzado = new JButton("Opciones avanzadas ▸");
+    private final JButton btnToggleAvanzado = crearChipBoton("Opciones avanzadas  >");
     private final JTextField txtPuerto = new JTextField("5000", 8);
     private final JLabel lblErrorPuerto = new JLabel(" ");
     private boolean avanzadoAbierto = false;
@@ -171,11 +171,9 @@ public class PantallaConfiguracion extends PanelFondo implements IObservadorPart
         // Enlace restablecer + opciones avanzadas
         JPanel filaExtras = new JPanel(new BorderLayout());
         filaExtras.setOpaque(false);
-        filaExtras.setMaximumSize(new Dimension(600, 32));
+        filaExtras.setMaximumSize(new Dimension(600, 36));
 
-        estilizarEnlace(btnToggleAvanzado);
-        JButton btnRestablecer = new JButton("Restablecer valores");
-        estilizarEnlace(btnRestablecer);
+        JButton btnRestablecer = crearChipBoton("Restablecer valores");
         btnRestablecer.addActionListener(e -> restablecerValores());
 
         filaExtras.add(btnToggleAvanzado, BorderLayout.WEST);
@@ -266,7 +264,7 @@ public class PantallaConfiguracion extends PanelFondo implements IObservadorPart
         btnToggleAvanzado.addActionListener(e -> {
             avanzadoAbierto = !avanzadoAbierto;
             panelAvanzado.setVisible(avanzadoAbierto);
-            btnToggleAvanzado.setText(avanzadoAbierto ? "Opciones avanzadas ▾" : "Opciones avanzadas ▸");
+            btnToggleAvanzado.setText(avanzadoAbierto ? "Opciones avanzadas  v" : "Opciones avanzadas  >");
             revalidate();
             repaint();
         });
@@ -488,13 +486,35 @@ public class PantallaConfiguracion extends PanelFondo implements IObservadorPart
         }
     }
 
-    private static void estilizarEnlace(JButton btn) {
+    private static JButton crearChipBoton(String texto) {
+        JButton btn = new JButton(texto) {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            protected void paintComponent(Graphics g0) {
+                Graphics2D g = (Graphics2D) g0.create();
+                Tema.suavizar(g);
+                boolean hover = getModel().isRollover();
+                g.setColor(hover
+                        ? new Color(Tema.DORADO.getRed(), Tema.DORADO.getGreen(), Tema.DORADO.getBlue(), 45)
+                        : Tema.TARJETA_FONDO);
+                g.fill(new RoundRectangle2D.Double(1, 1, getWidth() - 2, getHeight() - 2, 16, 16));
+                g.setColor(hover ? Tema.DORADO_HOVER : new Color(Tema.DORADO.getRed(), Tema.DORADO.getGreen(), Tema.DORADO.getBlue(), 150));
+                g.setStroke(new BasicStroke(1.2f));
+                g.draw(new RoundRectangle2D.Double(1, 1, getWidth() - 2, getHeight() - 2, 16, 16));
+                g.dispose();
+                super.paintComponent(g0);
+            }
+        };
         btn.setFont(Tema.ayuda().deriveFont(13f));
         btn.setForeground(Tema.DORADO_HOVER);
         btn.setContentAreaFilled(false);
         btn.setBorderPainted(false);
         btn.setFocusPainted(true);
+        btn.setOpaque(false);
+        btn.setBorder(BorderFactory.createEmptyBorder(6, 14, 6, 14));
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return btn;
     }
 
     private static class TituloEstilizado extends JComponent {
