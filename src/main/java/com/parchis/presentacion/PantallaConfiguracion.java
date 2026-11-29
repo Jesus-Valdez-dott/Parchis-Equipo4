@@ -338,7 +338,6 @@ public class PantallaConfiguracion extends PanelFondo implements IObservadorPart
     public void mostrarFormulario() {
         banner.ocultar();
         setEstadoCargando(false);
-        setVisible(true);
     }
 
     public void onClickConfirmar() {

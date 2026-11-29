@@ -74,10 +74,8 @@ public class VentanaPrincipal extends JFrame implements IObservadorPartida {
                 cambiarConFundido(ModeloPresentacion.PANTALLA_CONFIGURACION);
             } else if (ModeloPresentacion.PANTALLA_INICIO.equals(destino)) {
                 cambiarConFundido(ModeloPresentacion.PANTALLA_INICIO);
-            } else if (ModeloPresentacion.PANTALLA_LOBBY.equals(destino)) {
-                panelLobby.actualizarResumen(modelo.getConfiguracionActiva(), modelo.getPuertoActivo());
-                cambiarConFundido(ModeloPresentacion.PANTALLA_LOBBY);
             }
+            // La transición a LOBBY la dispara PantallaConfiguracion al terminar el confeti (alMostrarLobby)
         };
         if (SwingUtilities.isEventDispatchThread()) {
             tarea.run();
