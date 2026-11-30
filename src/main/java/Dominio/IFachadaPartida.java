@@ -25,11 +25,14 @@ public interface IFachadaPartida extends IPartidaLectura {
     /** Registra un jugador mientras la partida espera participantes. */
     boolean registrarJugador(Jugador jugador);
 
-    /** Comprueba que una partida identificada por idPartida admita jugadores. */
-    boolean verificarDisponibilidad(String idPartida);
+    /** Comprueba que la partida esté esperando jugadores y tenga lugares disponibles. */
+    boolean verificarDisponibilidad();
 
-    /** Registra al jugador indicado por su identidad recibida en la solicitud. */
-    boolean registrarJugador(String idJugador);
+    /** Registra al jugador indicado por la solicitud de unión. */
+    void registrarJugador(String idJugador);
+
+    /** Retira del lobby a un jugador desconectado antes de iniciar la partida. */
+    boolean retirarJugadorDesconectado(String idJugador);
 
     /** Inicia la partida si ya hay al menos dos jugadores registrados. */
     boolean iniciarPartida();

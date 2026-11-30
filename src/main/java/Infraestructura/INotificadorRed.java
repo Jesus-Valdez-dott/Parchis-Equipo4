@@ -14,6 +14,10 @@ public interface INotificadorRed {
     /** Informa la aceptación de una nueva conexión TCP. */
     void conexionActualizada();
 
+    /** Informa que un cliente ya registrado cerró su conexión con el Host. */
+    default void peerDesconectado(String idJugador) {
+    }
+
     /** Notifica una desconexión que ocurrió después de conectar al Host. */
     default void conexionPerdida(String motivo) {
     }

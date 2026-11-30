@@ -32,10 +32,22 @@ public class Notificacion extends Tarjeta {
     /** Cambia el contenido del aviso. */
     public void mostrar(int indiceAvatar, String mensaje, String textoAceptar, String textoRechazar) {
         avatar.setIndice(indiceAvatar);
+        avatar.setVisible(true);
         texto.setText("<html><center>" + mensaje + "</center></html>");
+        mover(texto, 34, 18, 96, 50);
         aceptar.setText(textoAceptar);
         rechazar.setText(textoRechazar != null ? textoRechazar : "");
+        aceptar.setVisible(true);
         rechazar.setVisible(textoRechazar != null);
+        setVisible(true);
+    }
+
+    public void mostrarAviso(String mensaje) {
+        avatar.setVisible(false);
+        texto.setText("<html><center>" + mensaje + "</center></html>");
+        mover(texto, 10, 12, 203, 62);
+        aceptar.setVisible(false);
+        rechazar.setVisible(false);
         setVisible(true);
     }
 

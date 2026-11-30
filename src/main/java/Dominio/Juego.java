@@ -202,6 +202,20 @@ public class Juego {
         return true;
     }
 
+    public boolean retirarJugadorDesconectado(String idJugador) {
+        if (estado != EstadoJuego.ESPERANDO_JUGADORES || idJugador == null) {
+            return false;
+        }
+        Jugador jugador = buscarJugador(idJugador);
+        if (jugador == null) {
+            return false;
+        }
+        jugadores.remove(jugador);
+        ordenTurnos.remove(jugador);
+        tablero.retirarFichas(jugador.obtenerFichas());
+        return true;
+    }
+
     public void iniciar() {
         if (jugadores.size() >= 2 && estado == EstadoJuego.ESPERANDO_JUGADORES) {
             estado = EstadoJuego.EN_CURSO;

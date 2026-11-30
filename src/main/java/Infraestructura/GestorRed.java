@@ -273,6 +273,10 @@ public final class GestorRed implements IGestorRed {
             }
         } else {
             solicitantes.values().removeIf(peer -> peer == conexion);
+            String idJugador = conexion.getIdJugador();
+            if (idJugador != null) {
+                notificarPeerDesconectado(idJugador);
+            }
             notificarConexionActualizada();
         }
     }
@@ -294,6 +298,13 @@ public final class GestorRed implements IGestorRed {
         INotificadorRed receptor = notificador;
         if (receptor != null) {
             receptor.conexionPerdida(motivo);
+        }
+    }
+
+    private void notificarPeerDesconectado(String idJugador) {
+        INotificadorRed receptor = notificador;
+        if (receptor != null) {
+            receptor.peerDesconectado(idJugador);
         }
     }
 

@@ -19,8 +19,8 @@ En NetBeans los argumentos se ponen en *Project Properties → Run → Arguments
 
 | Paquete | Clases | Depende de |
 |---|---|---|
-| `Presentacion` | `PantallaPartida` «view», `PanelTablero`, `ControladorJuego` «controller», `ModeloPresentacion` «model», `ObservadorModelo`, `DatosVista`, las demás pantallas (ver abajo) | Aplicacion |
-| `Aplicacion` | `GestorJuego`, `IPresentacionJuego`, `EstadoPartidaDTO`, `TipoAccion` | Dominio, Infraestructura |
+| `Presentacion` | `PantallaPartida` «view», `PanelTablero`, `ControladorJuego` «controller», `ModeloPresentacion` «model», `PantallaUnirsePartida`, `ControladorUnirsePartida`, `ModeloUnirsePartida`, las demás pantallas | Aplicacion |
+| `Aplicacion` | `GestorJuego`, `ControlUnirsePartida`, `INotificadorUnirsePartida`, `IPresentacionJuego`, `EstadoPartidaDTO`, `TipoAccion` | Dominio, Infraestructura |
 | `Dominio` | `IFachadaPartida`, `FachadaPartida` «facade», `ResultadoAccion`, `Juego`, `Turno`, `Tablero`, `Casilla`, `Ficha`, `Jugador`, `Dado`, `ReglasMovimiento`, `AccionPendiente`, ... | — |
 | `Infraestructura` | `IGestorRed`, `GestorRed`, `ServidorTCP`, `ClienteTCP`, `ConexionPeer`, `ManejadorConexion`, `INotificadorRed`, `MensajeRed` y mensajes | — |
 
@@ -28,8 +28,8 @@ En NetBeans los argumentos se ponen en *Project Properties → Run → Arguments
 estados y rechazos al controlador sin que Aplicación dependa de Presentación.
 
 ## Pantallas (storyboard)
-Todas las pantallas del storyboard ya existen **sin lógica**: cada CU conecta sus botones
-(`getBotonX().addActionListener(...)`) y llama a los métodos para mostrar datos.
+Las pantallas del storyboard están implementadas; el flujo de Unirse a partida conecta la pantalla,
+su controlador y modelo de presentación con el controlador de aplicación y la red TCP.
 
 | Pantalla | Clase | Lo usa el CU |
 |---|---|---|
@@ -50,16 +50,16 @@ Todas las pantallas del storyboard ya existen **sin lógica**: cada CU conecta s
 - **Fuentes:** Lilita One (títulos) y Roboto (texto), libres (licencia OFL), en `src/main/resources/fuentes/`.
 
 ## Estado de la red
-`Infraestructura.GestorRed` implementa la conexión TCP en estrella con las clases `ServidorTCP`, `ClienteTCP`, `ConexionPeer` y `ManejadorConexion`. El cliente se conecta con IP/puerto y envía `MensajeSolicitudUnion(idPartida, idJugador)`. El Host valida disponibilidad/capacidad con `IFachadaPartida`, registra el jugador y responde con `MensajeRespuestaUnion(aceptada, motivo)`.
+`PantallaUnirsePartida` recoge la IP y el puerto; `ControladorUnirsePartida` conserva el estado de presentación y delega en `Aplicacion.ControlUnirsePartida`. Este último conecta mediante TCP real usando `Infraestructura.GestorRed`, envía `MensajeSolicitudUnion(idPartida, idJugador)` y entrega la respuesta a la pantalla. En el Host, valida el identificador, la disponibilidad y la capacidad con `IFachadaPartida`, registra al jugador y devuelve `MensajeRespuestaUnion(aceptada, motivo)`. Al aceptar, el cliente ve la confirmación antes de pasar a la sala de espera; si un peer registrado se desconecta mientras la sala espera jugadores, el Host lo elimina del roster, actualiza el lobby y muestra un aviso.
 
 El menú solicita la IP y el puerto del Host; no hay descubrimiento automático de salas. El modo `demo` también usa TCP real sobre `localhost`, igual que dos equipos separados.
 
 ## P2P (diagrama "2. Componentes - P2P")
 - Estrella: el Host abre un `ServerSocket`; hasta 3 peers se conectan a él por TCP.
-- `ControlUnirsePartida` procesa los mensajes de unión y delega los mensajes del juego a `GestorJuego`; `GestorRed` implementa `IGestorRed`.
+- `Aplicacion.ControlUnirsePartida` procesa los mensajes de unión y delega otros mensajes a `GestorJuego`; `GestorRed` implementa `IGestorRed`.
 - Solo el Host tiene `FachadaPartida` (estado oficial). Los demás guardan la última instantánea en su `ModeloPresentacion`.
-- El Host admite hasta 4 jugadores en total; el cliente ingresa la IP y el puerto, y recibe el estado inicial o el motivo del rechazo.
-- Al aceptar el registro, el Host envía el estado actual de la sala al nuevo peer.
+- El Host admite hasta 4 jugadores en total; el cliente ingresa la IP y el puerto y ve la aceptación o el motivo del rechazo.
+- La pantalla de unión presenta el resultado de esta solicitud; el intercambio de estados de juego corresponde a los flujos de partida.
 
 ## Flujo del CU Ejecutar turno
 **Diagrama 3 (Petición):** clic → `PantallaPartida` → `ControladorJuego.solicitarAccion` → `ModeloPresentacion.validarAccion`

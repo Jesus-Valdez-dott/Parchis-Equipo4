@@ -47,6 +47,12 @@ public class Tablero {
         }
     }
 
+    public void retirarFichas(List<Ficha> fichasJugador) {
+        for (Ficha ficha : fichasJugador) {
+            fichas.remove(ficha.getIdFicha());
+        }
+    }
+
     public Ficha obtenerFicha(String idFicha) {
         return fichas.get(idFicha);
     }

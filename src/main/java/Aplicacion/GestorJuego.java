@@ -234,6 +234,18 @@ public class GestorJuego implements INotificadorRed {
         }
     }
 
+    @Override
+    public void peerDesconectado(String idJugador) {
+        if (!esHost() || idJugador == null || presentacion == null) {
+            return;
+        }
+        String nombre = fachada.obtenerNombresJugadores().getOrDefault(idJugador, idJugador);
+        if (fachada.retirarJugadorDesconectado(idJugador)) {
+            publicarEstadoOficial();
+        }
+        presentacion.notificarRechazo(nombre + " salió de la partida.");
+    }
+
     public synchronized int getVersionLocal() {
         return versionLocal;
     }

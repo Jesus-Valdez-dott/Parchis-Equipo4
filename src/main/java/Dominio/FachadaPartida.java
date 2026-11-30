@@ -76,16 +76,18 @@ public class FachadaPartida implements IFachadaPartida {
     }
 
     @Override
-    public synchronized boolean verificarDisponibilidad(String idPartida) {
-        return juego.getIdPartida().equals(idPartida)
-                && "ESPERANDO_JUGADORES".equals(juego.obtenerEstadoJuego())
+    public synchronized boolean verificarDisponibilidad() {
+        return "ESPERANDO_JUGADORES".equals(juego.obtenerEstadoJuego())
                 && juego.getJugadores().size() < juego.getCapacidadJugadores();
     }
 
     @Override
-    public synchronized boolean registrarJugador(String idJugador) {
-        if (idJugador == null || idJugador.isBlank() || !verificarDisponibilidad(juego.getIdPartida())) {
-            return false;
+    public synchronized void registrarJugador(String idJugador) {
+        if (idJugador == null || idJugador.isBlank()) {
+            throw new IllegalArgumentException("La identidad del jugador no es válida");
+        }
+        if (!verificarDisponibilidad()) {
+            throw new IllegalStateException("La partida está llena o ya comenzó");
         }
         java.util.Set<ColorJugador> ocupados = java.util.EnumSet.noneOf(ColorJugador.class);
         for (Jugador jugador : juego.getJugadores()) {
@@ -94,10 +96,23 @@ public class FachadaPartida implements IFachadaPartida {
         // Asigna al jugador el primer color disponible en el orden configurado.
         for (ColorJugador color : ColorJugador.values()) {
             if (!ocupados.contains(color)) {
-                return registrarJugador(new Jugador(idJugador, idJugador, "avatar1", color));
+                String nombreJugador = "Jugador " + (juego.getJugadores().size() + 1);
+                if (!registrarJugador(new Jugador(idJugador, nombreJugador, "avatar1", color))) {
+                    throw new IllegalStateException("No se pudo registrar al jugador");
+                }
+                return;
             }
         }
-        return false;
+        throw new IllegalStateException("No hay colores disponibles para el jugador");
+    }
+
+    @Override
+    public synchronized boolean retirarJugadorDesconectado(String idJugador) {
+        if (!juego.retirarJugadorDesconectado(idJugador)) {
+            return false;
+        }
+        version++;
+        return true;
     }
 
     @Override
