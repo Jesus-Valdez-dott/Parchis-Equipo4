@@ -1,7 +1,11 @@
 package Dominio;
 
+import Dominio.perfil.Avatar;
+import Dominio.perfil.ColorFicha;
+import Dominio.perfil.PerfilJugador;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Consultas de solo lectura sobre la partida. La capa de Aplicación las usa
@@ -37,4 +41,18 @@ public interface IPartidaLectura {
 
     /** idJugador del ganador, o null si la partida no ha terminado. */
     String obtenerGanador();
+    
+    // Personalizar Jugador 
+    //---------------------------
+    /** Perfil ya guardado en esta sesión; vacío si el jugador aún no personaliza. */
+    Optional<PerfilJugador> obtenerPerfilJugador();
+
+    /** Perfil a mostrar al abrir la personalización: el guardado o uno inicial. */
+    PerfilJugador obtenerPerfilParaEdicion();
+
+    /** Catálogo de avatares disponibles. */
+    List<Avatar> obtenerAvatares();
+
+    /** Paleta de colores disponibles. */
+    List<ColorFicha> obtenerColores();
 }

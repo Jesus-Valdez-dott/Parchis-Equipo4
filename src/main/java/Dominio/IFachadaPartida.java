@@ -1,5 +1,8 @@
 package Dominio;
 
+import Dominio.perfil.ResultadoValidacion;
+import java.util.List;
+
 /**
  * Punto de entrada a la capa de Dominio (lo usa la capa de Aplicación).
  * Solo el Host la usa para modificar la partida: es el estado oficial.
@@ -40,4 +43,12 @@ public interface IFachadaPartida extends IPartidaLectura {
 
     /** Versión del estado oficial; aumenta en 1 con cada acción aceptada. */
     int obtenerVersion();
+
+    /**
+     * Personalizar Jugador: valida y, solo si todo es correcto, reemplaza el
+     * perfil guardado. Si hay errores, el perfil anterior se conserva.
+     * Las consultas del perfil están en {@link IPartidaLectura}.
+     */
+    ResultadoValidacion guardarPerfilJugador(String nombre, String idAvatar,
+            String idColorPropio, List<String> idsColoresRivales);
 }

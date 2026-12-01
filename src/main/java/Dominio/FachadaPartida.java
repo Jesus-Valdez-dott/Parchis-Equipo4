@@ -1,8 +1,15 @@
 package Dominio;
 
+import Dominio.perfil.Avatar;
+import Dominio.perfil.CatalogoAvatares;
+import Dominio.perfil.ColorFicha;
+import Dominio.perfil.PaletaColores;
+import Dominio.perfil.PerfilJugador;
+import Dominio.perfil.ResultadoValidacion;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * «facade» de la capa de Dominio. En el Host mantiene el estado oficial,
@@ -17,6 +24,25 @@ public class FachadaPartida implements IFachadaPartida {
     private final Dado dado;
     private int version;
 
+    // Personalizar Jugador
+    private final CatalogoAvatares catalogoAvatares;
+    private final PaletaColores paletaColores;
+    private PerfilJugador perfilGuardado;
+
+    /**
+     * Fachada previa a la partida: solo atiende Personalizar Jugador (perfil,
+     * avatares y colores). No hay Juego ni Dado; usar los métodos de la
+     * partida con esta instancia lanzaría NullPointerException.
+     */
+    public FachadaPartida() {
+        this.juego = null;
+        this.reglasMovimiento = new ReglasMovimiento();
+        this.dado = null;
+        this.version = 0;
+        this.catalogoAvatares = new CatalogoAvatares();
+        this.paletaColores = new PaletaColores();
+    }
+
     public FachadaPartida(Juego juego) {
         this(juego, new Dado());
     }
@@ -27,6 +53,8 @@ public class FachadaPartida implements IFachadaPartida {
         this.reglasMovimiento = new ReglasMovimiento();
         this.dado = dado;
         this.version = 0;
+        this.catalogoAvatares = new CatalogoAvatares();
+        this.paletaColores = new PaletaColores();
     }
 
     // ==================================================================
@@ -253,5 +281,92 @@ public class FachadaPartida implements IFachadaPartida {
     @Override
     public synchronized String obtenerGanador() {
         return juego.getIdGanador();
+    }
+
+    // ==================================================================
+    // Personalizar Jugador
+    // ==================================================================
+
+    @Override
+    public synchronized Optional<PerfilJugador> obtenerPerfilJugador() {
+        return Optional.ofNullable(perfilGuardado);
+    }
+
+    @Override
+    public synchronized PerfilJugador obtenerPerfilParaEdicion() {
+        return perfilGuardado != null ? perfilGuardado : crearPerfilInicial();
+    }
+
+    @Override
+    public List<Avatar> obtenerAvatares() {
+        return catalogoAvatares.obtenerTodos();
+    }
+
+    @Override
+    public List<ColorFicha> obtenerColores() {
+        return paletaColores.obtenerTodos();
+    }
+
+    @Override
+    public synchronized ResultadoValidacion guardarPerfilJugador(String nombre, String idAvatar,
+            String idColorPropio, List<String> idsColoresRivales) {
+        List<String> errores = new ArrayList<>();
+
+        // Un id nulo significa "sin seleccionar" (lo reporta PerfilJugador.validar());
+        // un id no nulo que no existe en el catálogo es un dato corrupto.
+        Avatar avatar = null;
+        if (idAvatar != null) {
+            avatar = catalogoAvatares.buscarPorId(idAvatar).orElse(null);
+            if (avatar == null) {
+                errores.add("El avatar seleccionado no existe.");
+            }
+        }
+        ColorFicha colorPropio = null;
+        if (idColorPropio != null) {
+            colorPropio = paletaColores.buscarPorId(idColorPropio).orElse(null);
+            if (colorPropio == null) {
+                errores.add("El color propio seleccionado no existe en la paleta.");
+            }
+        }
+        Optional<List<ColorFicha>> rivales = resolverColores(idsColoresRivales);
+        if (!rivales.isPresent()) {
+            errores.add("Alguno de los colores de contrincantes no existe en la paleta.");
+        }
+        if (!errores.isEmpty()) {
+            return ResultadoValidacion.conErrores(errores);
+        }
+
+        PerfilJugador candidato = new PerfilJugador(nombre, avatar, colorPropio, rivales.get());
+        ResultadoValidacion resultado = candidato.validar();
+        if (resultado.esValido()) {
+            perfilGuardado = candidato;
+        }
+        return resultado;
+    }
+
+    private PerfilJugador crearPerfilInicial() {
+        List<ColorFicha> iniciales = paletaColores.obtenerPrimeros(1 + PerfilJugador.CANTIDAD_RIVALES);
+        return new PerfilJugador("", catalogoAvatares.obtenerPrimero(), iniciales.get(0),
+                iniciales.subList(1, iniciales.size()));
+    }
+
+    /** Vacío si algún id no nulo no existe; un id nulo se conserva como null (sin seleccionar). */
+    private Optional<List<ColorFicha>> resolverColores(List<String> ids) {
+        List<ColorFicha> colores = new ArrayList<>();
+        if (ids == null) {
+            return Optional.of(colores);
+        }
+        for (String id : ids) {
+            if (id == null) {
+                colores.add(null);
+                continue;
+            }
+            Optional<ColorFicha> color = paletaColores.buscarPorId(id);
+            if (!color.isPresent()) {
+                return Optional.empty();
+            }
+            colores.add(color.get());
+        }
+        return Optional.of(colores);
     }
 }
