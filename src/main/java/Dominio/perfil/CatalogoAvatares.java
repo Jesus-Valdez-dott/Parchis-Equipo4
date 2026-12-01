@@ -8,7 +8,7 @@ import java.util.Optional;
 /**
  * Catalogo fijo de avatares disponibles (12 segun el Storyboard).
  * Las imagenes se resuelven como recursos del classpath:
- * /avatares/avatar01.png ... /avatares/avatar12.png
+ * /avatares/avatar1.png ... /avatares/avatar12.png (mismo nombre que usa la pantalla)
  */
 public class CatalogoAvatares {
 
@@ -19,7 +19,7 @@ public class CatalogoAvatares {
     public CatalogoAvatares() {
         List<Avatar> lista = new ArrayList<>();
         for (int i = 1; i <= CANTIDAD_POR_DEFECTO; i++) {
-            String id = String.format("avatar%02d", i);
+            String id = "avatar" + i;
             lista.add(new Avatar(id, "/avatares/" + id + ".png"));
         }
         this.avatares = Collections.unmodifiableList(lista);
@@ -45,3 +45,4 @@ public class CatalogoAvatares {
         return Optional.empty();
     }
 }
+

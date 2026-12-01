@@ -6,8 +6,10 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Paleta fija de 12 colores. Los primeros cuatro (rojo, azul, verde, amarillo)
- * son los colores clasicos del Parchis y se usan como valores iniciales.
+ * Paleta fija de 12 colores. Replica, en el mismo orden y con los mismos valores
+ * RGB, Presentacion.estilo.Estilo.PALETA_JUGADOR (pantalla "Color" del
+ * Storyboard), de modo que la posicion i de la vista corresponde a la posicion i
+ * de esta paleta. Los primeros cuatro se usan como valores iniciales.
  */
 public class PaletaColores {
 
@@ -15,18 +17,18 @@ public class PaletaColores {
 
     public PaletaColores() {
         List<ColorFicha> lista = new ArrayList<>();
-        lista.add(new ColorFicha("rojo", "Rojo", 0xE53935));
-        lista.add(new ColorFicha("azul", "Azul", 0x1E88E5));
-        lista.add(new ColorFicha("verde", "Verde", 0x43A047));
-        lista.add(new ColorFicha("amarillo", "Amarillo", 0xFDD835));
-        lista.add(new ColorFicha("naranja", "Naranja", 0xFB8C00));
-        lista.add(new ColorFicha("morado", "Morado", 0x8E24AA));
-        lista.add(new ColorFicha("rosa", "Rosa", 0xEC407A));
-        lista.add(new ColorFicha("turquesa", "Turquesa", 0x00ACC1));
-        lista.add(new ColorFicha("cafe", "Caf\u00e9", 0x6D4C41));
-        lista.add(new ColorFicha("gris", "Gris", 0x757575));
-        lista.add(new ColorFicha("negro", "Negro", 0x212121));
-        lista.add(new ColorFicha("blanco", "Blanco", 0xFAFAFA));
+        lista.add(new ColorFicha("rojo", "Rojo", 0xD8252B));
+        lista.add(new ColorFicha("naranja", "Naranja", 0xF07C01));
+        lista.add(new ColorFicha("amarillo", "Amarillo", 0xF1CA25));
+        lista.add(new ColorFicha("lima", "Lima", 0x99CF31));
+        lista.add(new ColorFicha("turquesa", "Turquesa", 0x29B497));
+        lista.add(new ColorFicha("celeste", "Celeste", 0x54AFDE));
+        lista.add(new ColorFicha("azul", "Azul", 0x484CB0));
+        lista.add(new ColorFicha("morado", "Morado", 0x7D3CB2));
+        lista.add(new ColorFicha("magenta", "Magenta", 0xB12399));
+        lista.add(new ColorFicha("cafe", "Caf\u00e9", 0x603C24));
+        lista.add(new ColorFicha("verde", "Verde oscuro", 0x053002));
+        lista.add(new ColorFicha("negro", "Negro", 0x000000));
         this.colores = Collections.unmodifiableList(lista);
     }
 
