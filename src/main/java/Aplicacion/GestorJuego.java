@@ -168,6 +168,8 @@ public class GestorJuego implements INotificadorRed {
                 fachada.obtenerColoresJugadores(),
                 fachada.obtenerNombresJugadores(),
                 fachada.obtenerAvataresJugadores(),
+                fachada.obtenerCasillasSegurasPorAla(),
+                fachada.obtenerTablaPosicionesFinales(),
                 fachada.obtenerEstadoJuego(),
                 fachada.obtenerGanador(),
                 fachada.obtenerSolicitanteInicio(),
@@ -234,6 +236,18 @@ public class GestorJuego implements INotificadorRed {
         if (presentacion != null) {
             presentacion.notificarRechazo("Se perdió la conexión con el Host: " + motivo);
         }
+    }
+
+    @Override
+    public void peerDesconectado(String idJugador) {
+        if (!esHost() || idJugador == null || presentacion == null) {
+            return;
+        }
+        String nombre = fachada.obtenerNombresJugadores().getOrDefault(idJugador, idJugador);
+        if (fachada.retirarJugadorDesconectado(idJugador)) {
+            publicarEstadoOficial();
+        }
+        presentacion.notificarRechazo(nombre + " salió de la partida.");
     }
 
     public synchronized int getVersionLocal() {

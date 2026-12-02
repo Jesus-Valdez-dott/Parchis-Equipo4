@@ -31,25 +31,35 @@ public class Juego {
     private List<String> opciones;
     private int indiceJugadorActual;
     private int numeroSalida;   // número del dado para sacar ficha (configurable, por defecto 5)
+    private final int numeroFichasPorJugador;
     private String idGanador;
     private final int capacidadJugadores;
     private SolicitudInicio solicitudInicio;   // solo existe mientras se espera el inicio
 
     public Juego(String idPartida) {
-        this(idPartida, 4);
+        this(idPartida, 4, 4, 3);
     }
 
     public Juego(String idPartida, int capacidadJugadores) {
+        this(idPartida, capacidadJugadores, 4, 3);
+    }
+
+    public Juego(String idPartida, int capacidadJugadores, int numeroFichasPorJugador,
+            int numCasillasSegurasPorAla) {
         if (capacidadJugadores < 2 || capacidadJugadores > 4) {
             throw new IllegalArgumentException("La partida debe admitir de 2 a 4 jugadores");
         }
+        if (numeroFichasPorJugador < 3 || numeroFichasPorJugador > 6) {
+            throw new IllegalArgumentException("Cada jugador debe tener entre 3 y 6 fichas");
+        }
         this.idPartida = idPartida;
         this.capacidadJugadores = capacidadJugadores;
+        this.numeroFichasPorJugador = numeroFichasPorJugador;
         this.estado = EstadoJuego.CONFIGURACION;
         this.ordenTurnos = new LinkedList<>();
         this.jugadores = new ArrayList<>();
         this.turno = new Turno();
-        this.tablero = new Tablero();
+        this.tablero = new Tablero(numCasillasSegurasPorAla);
         this.opciones = new ArrayList<>();
         this.indiceJugadorActual = 0;
         this.numeroSalida = 5;
@@ -165,7 +175,7 @@ public class Juego {
      * faltantes, ordenada de menor a mayor (el ganador primero).
      */
     public Map<String, Integer> calcularTablaPosiciones() {
-        Map<String, Integer> puntajes = new HashMap<>();
+        Map<String, Integer> puntajes = new LinkedHashMap<>();
         for (Jugador jugador : jugadores) {
             int faltantes = 0;
             for (Ficha ficha : jugador.obtenerFichas()) {
@@ -187,7 +197,9 @@ public class Juego {
     // ------------------------------------------------------------------
 
     public boolean agregarJugador(Jugador jugador) {
-        if (jugador == null || jugadores.size() >= capacidadJugadores
+        if (jugador == null || jugador.getAvatar() == null
+                || jugador.obtenerFichas().size() != numeroFichasPorJugador
+                || jugadores.size() >= capacidadJugadores
                 || (estado != EstadoJuego.CONFIGURACION && estado != EstadoJuego.ESPERANDO_JUGADORES)
                 || buscarJugador(jugador.getIdJugador()) != null) {
             return false;
@@ -208,6 +220,20 @@ public class Juego {
         } else if (solicitudInicio != null) {
             solicitudInicio.reiniciarConfirmaciones();
         }
+        return true;
+    }
+
+    public boolean retirarJugadorDesconectado(String idJugador) {
+        if (estado != EstadoJuego.ESPERANDO_JUGADORES || idJugador == null) {
+            return false;
+        }
+        Jugador jugador = buscarJugador(idJugador);
+        if (jugador == null) {
+            return false;
+        }
+        jugadores.remove(jugador);
+        ordenTurnos.remove(jugador);
+        tablero.retirarFichas(jugador.obtenerFichas());
         return true;
     }
 
@@ -343,6 +369,7 @@ public class Juego {
     public Turno getTurno() { return turno; }
     public List<Jugador> getJugadores() { return jugadores; }
     public int getNumeroSalida() { return numeroSalida; }
+    public int getNumeroFichasPorJugador() { return numeroFichasPorJugador; }
     public String getIdGanador() { return idGanador; }
     public int getCapacidadJugadores() { return capacidadJugadores; }
     public List<Jugador> getOrdenTurnos() { return ordenTurnos; }

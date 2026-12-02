@@ -28,7 +28,10 @@ public final class ControladorSala implements ObservadorModelo {
         lobby.getBotonIniciarPartida().setVisible(esHost);
         lobby.getBotonIniciarPartida().addActionListener(e -> iniciarPartida.run());
         lobby.getBotonVolver().addActionListener(e -> salir.run());
-        redibujar();
+    }
+
+    public void mostrarEstadoActual() {
+        enHiloSwing(this::redibujar);
     }
 
     @Override
@@ -38,7 +41,16 @@ public final class ControladorSala implements ObservadorModelo {
 
     @Override
     public void notificarAviso() {
-        enHiloSwing(() -> lobby.setMensajeInferior(modelo.obtenerDatosVista().getAviso()));
+        DatosVista datos = modelo.obtenerDatosVista();
+        enHiloSwing(() -> {
+            String aviso = datos.getAviso();
+            lobby.setMensajeInferior(aviso);
+            if (esHost && datos.isHayEstado()
+                    && "ESPERANDO_JUGADORES".equals(datos.getEstadoJuego())
+                    && aviso != null) {
+                lobby.mostrarAviso(aviso);
+            }
+        });
     }
 
     private void redibujar() {
@@ -63,6 +75,7 @@ public final class ControladorSala implements ObservadorModelo {
         for (int i = asiento; i < 4; i++) {
             lobby.getLugar(i).setEsperando();
         }
+        lobby.setCantidadJugadores(asiento, 4);
 
         if ("EN_CURSO".equals(datos.getEstadoJuego()) || "FINALIZADO".equals(datos.getEstadoJuego())) {
             ventana.mostrar(partida);

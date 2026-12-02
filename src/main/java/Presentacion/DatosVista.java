@@ -23,6 +23,8 @@ public final class DatosVista {
     private final Map<String, String> coloresJugadores;
     private final Map<String, String> nombresJugadores;
     private final Map<String, Integer> avataresJugadores;
+    private final int casillasSegurasPorAla;
+    private final Map<String, Integer> posicionesFinales;
     private final String estadoJuego;
     private final String ganador;
     private final String solicitanteInicio;          // CU Iniciar partida
@@ -33,7 +35,8 @@ public final class DatosVista {
     DatosVista(String miIdJugador, boolean hayEstado, int valorDado, String jugadorActual,
             List<String> fichasMovibles, Map<String, Integer> posiciones,
             Map<String, String> coloresJugadores, Map<String, String> nombresJugadores,
-            Map<String, Integer> avataresJugadores, String estadoJuego, String ganador,
+            Map<String, Integer> avataresJugadores, int casillasSegurasPorAla,
+            Map<String, Integer> posicionesFinales, String estadoJuego, String ganador,
             String solicitanteInicio, List<String> jugadoresConfirmados,
             String aviso, int version) {
         this.miIdJugador = miIdJugador;
@@ -45,6 +48,8 @@ public final class DatosVista {
         this.coloresJugadores = coloresJugadores != null ? coloresJugadores : new HashMap<>();
         this.nombresJugadores = nombresJugadores != null ? nombresJugadores : new HashMap<>();
         this.avataresJugadores = avataresJugadores != null ? avataresJugadores : new HashMap<>();
+        this.casillasSegurasPorAla = casillasSegurasPorAla;
+        this.posicionesFinales = posicionesFinales != null ? posicionesFinales : new LinkedHashMap<>();
         this.estadoJuego = estadoJuego;
         this.ganador = ganador;
         this.solicitanteInicio = solicitanteInicio;
@@ -129,6 +134,8 @@ public final class DatosVista {
     public Map<String, String> getColoresJugadores() { return coloresJugadores; }
     public Map<String, String> getNombresJugadores() { return nombresJugadores; }
     public Map<String, Integer> getAvataresJugadores() { return avataresJugadores; }
+    public int getCasillasSegurasPorAla() { return casillasSegurasPorAla; }
+    public Map<String, Integer> getPosicionesFinales() { return posicionesFinales; }
     public String getEstadoJuego() { return estadoJuego; }
     public String getGanador() { return ganador; }
     public String getSolicitanteInicio() { return solicitanteInicio; }

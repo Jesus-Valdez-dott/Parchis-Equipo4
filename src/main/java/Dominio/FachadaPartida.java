@@ -114,28 +114,83 @@ public class FachadaPartida implements IFachadaPartida {
     }
 
     @Override
-    public synchronized boolean verificarDisponibilidad(String idPartida) {
-        return juego.getIdPartida().equals(idPartida)
-                && "ESPERANDO_JUGADORES".equals(juego.obtenerEstadoJuego())
+    public synchronized boolean verificarDisponibilidad() {
+        return "ESPERANDO_JUGADORES".equals(juego.obtenerEstadoJuego())
                 && juego.getJugadores().size() < juego.getCapacidadJugadores();
     }
 
     @Override
-    public synchronized boolean registrarJugador(String idJugador) {
-        if (idJugador == null || idJugador.isBlank() || !verificarDisponibilidad(juego.getIdPartida())) {
-            return false;
+    public synchronized void registrarJugador(String idJugador) {
+        if (idJugador == null || idJugador.isBlank()) {
+            throw new IllegalArgumentException("La identidad del jugador no es válida");
+        }
+        if (!verificarDisponibilidad()) {
+            throw new IllegalStateException("La partida está llena o ya comenzó");
+        }
+        String avatarDisponible = null;
+        for (Avatar avatar : catalogoAvatares.obtenerTodos()) {
+            boolean ocupado = false;
+            for (Jugador jugador : juego.getJugadores()) {
+                if (avatar.getIdentificador().equals(jugador.getAvatar())) {
+                    ocupado = true;
+                    break;
+                }
+            }
+            if (!ocupado) {
+                avatarDisponible = avatar.getIdentificador();
+                break;
+            }
+        }
+        if (avatarDisponible == null) {
+            throw new IllegalStateException("No hay avatares disponibles en esta partida");
+        }
+        registrarJugador(idJugador,
+                "Jugador " + (juego.getJugadores().size() + 1), avatarDisponible);
+    }
+
+    @Override
+    public synchronized void registrarJugador(String idJugador, String nombre, String idAvatar) {
+        if (idJugador == null || idJugador.isBlank()) {
+            throw new IllegalArgumentException("La identidad del jugador no es válida");
+        }
+        if (nombre == null || nombre.isBlank()) {
+            throw new IllegalArgumentException("El nombre del jugador no es válido");
+        }
+        if (!catalogoAvatares.buscarPorId(idAvatar).isPresent()) {
+            throw new IllegalArgumentException("El avatar seleccionado no existe");
+        }
+        if (!verificarDisponibilidad()) {
+            throw new IllegalStateException("La partida está llena o ya comenzó");
+        }
+        for (Jugador jugador : juego.getJugadores()) {
+            if (idAvatar.equals(jugador.getAvatar())) {
+                throw new IllegalArgumentException(
+                        "Ese avatar ya está ocupado en esta partida. Selecciona otro avatar.");
+            }
         }
         java.util.Set<ColorJugador> ocupados = java.util.EnumSet.noneOf(ColorJugador.class);
         for (Jugador jugador : juego.getJugadores()) {
             ocupados.add(jugador.getColor());
         }
-        // Asigna al jugador el primer color disponible en el orden configurado.
         for (ColorJugador color : ColorJugador.values()) {
             if (!ocupados.contains(color)) {
-                return registrarJugador(new Jugador(idJugador, idJugador, "avatar1", color));
+                if (!registrarJugador(new Jugador(
+                        idJugador, nombre, idAvatar, color, juego.getNumeroFichasPorJugador()))) {
+                    throw new IllegalStateException("No se pudo registrar al jugador");
+                }
+                return;
             }
         }
-        return false;
+        throw new IllegalStateException("No hay colores disponibles para el jugador");
+    }
+
+    @Override
+    public synchronized boolean retirarJugadorDesconectado(String idJugador) {
+        if (!juego.retirarJugadorDesconectado(idJugador)) {
+            return false;
+        }
+        version++;
+        return true;
     }
 
     @Override
@@ -334,6 +389,16 @@ public class FachadaPartida implements IFachadaPartida {
     @Override
     public synchronized String obtenerGanador() {
         return juego.getIdGanador();
+    }
+
+    @Override
+    public synchronized int obtenerCasillasSegurasPorAla() {
+        return juego.getTablero().getNumCasillasSegurasPorAla();
+    }
+
+    @Override
+    public synchronized Map<String, Integer> obtenerTablaPosicionesFinales() {
+        return juego.calcularTablaPosiciones();
     }
 
     // ==================================================================

@@ -8,7 +8,7 @@ Todos los peers ejecutan el mismo programa (`Parchis.jar`, se genera con `mvn pa
 
 | Modo | Argumentos | Qué hace |
 |---|---|---|
-| Menú | *(ninguno)* o `menu` | Muestra Inicio; permite crear una sala o unirse con la IP y el puerto del Host. |
+| Menú | *(ninguno)* o `menu` | Muestra Inicio; permite configurar una sala, personalizar el perfil o unirse por IP/puerto. |
 | Demo local | `demo [jugadores] [puerto]` | Abre el Host y los clientes en este equipo. Ej.: `demo 2` abre 2 ventanas; inicia la partida desde el lobby del Host. |
 | Host | `host [capacidad] [puerto]` | Abre una sala (2 a 4 jugadores), juega como J1 y espera conexiones TCP. |
 | Cliente | `cliente <idJugador> [ipHost] [puerto]` | Se registra en la sala del Host. Ej.: `cliente J2 192.168.1.10 5000` |
@@ -19,8 +19,8 @@ En NetBeans los argumentos se ponen en *Project Properties → Run → Arguments
 
 | Paquete | Clases | Depende de |
 |---|---|---|
-| `Presentacion` | `PantallaPartida` y `PantallaLobby` «view», `PanelTablero`, `ControladorJuego` «controller», `ModeloPresentacion` «model», `ObservadorModelo`, `DatosVista`, `NavegadorPantallas`, las demás pantallas (ver abajo) | Aplicacion |
-| `Aplicacion` | `GestorJuego`, `IPresentacionJuego`, `EstadoPartidaDTO`, `TipoAccion` | Dominio, Infraestructura |
+| `Presentacion` | `PantallaPartida`, `PantallaLobby`, `PantallaResultados` «view», `PanelTablero`, `ControladorJuego` «controller», `ModeloPresentacion` «model», `NavegadorPantallas`, las pantallas de unión y personalización | Aplicacion |
+| `Aplicacion` | `GestorJuego`, `ControlUnirsePartida`, `INotificadorUnirsePartida`, `IPresentacionJuego`, `EstadoPartidaDTO`, `TipoAccion` | Dominio, Infraestructura |
 | `Dominio` | `IFachadaPartida`, `FachadaPartida` «facade», `ResultadoAccion`, `Juego`, `Turno`, `Tablero`, `Casilla`, `Ficha`, `Jugador`, `Dado`, `ReglasMovimiento`, `AccionPendiente`, ... | — |
 | `Infraestructura` | `IGestorRed`, `GestorRed`, `ServidorTCP`, `ClienteTCP`, `ConexionPeer`, `ManejadorConexion`, `INotificadorRed`, `MensajeRed` y mensajes | — |
 
@@ -28,8 +28,8 @@ En NetBeans los argumentos se ponen en *Project Properties → Run → Arguments
 estados y rechazos al controlador sin que Aplicación dependa de Presentación.
 
 ## Pantallas (storyboard)
-Todas las pantallas del storyboard ya existen **sin lógica**: cada CU conecta sus botones
-(`getBotonX().addActionListener(...)`) y llama a los métodos para mostrar datos.
+Las pantallas del storyboard están implementadas; el flujo de Unirse a partida conecta la pantalla,
+su controlador y modelo de presentación con el controlador de aplicación y la red TCP.
 
 | Pantalla | Clase | Lo usa el CU |
 |---|---|---|
@@ -50,16 +50,16 @@ Todas las pantallas del storyboard ya existen **sin lógica**: cada CU conecta s
 - **Fuentes:** Lilita One (títulos) y Roboto (texto), libres (licencia OFL), en `src/main/resources/fuentes/`.
 
 ## Estado de la red
-`Infraestructura.GestorRed` implementa la conexión TCP en estrella con las clases `ServidorTCP`, `ClienteTCP`, `ConexionPeer` y `ManejadorConexion`. El cliente se conecta con IP/puerto y envía `MensajeSolicitudUnion(idPartida, idJugador)`. El Host valida disponibilidad/capacidad con `IFachadaPartida`, registra el jugador y responde con `MensajeRespuestaUnion(aceptada, motivo)`.
+`PantallaUnirsePartida` recoge la IP y el puerto; `ControladorUnirsePartida` conserva el estado de presentación y delega en `Aplicacion.ControlUnirsePartida`. La solicitud TCP incluye el nombre y el avatar del perfil local. El Host valida la sala y registra el avatar de forma autoritativa; si ya está ocupado, el cliente recibe el rechazo y puede seleccionar otro avatar en el aviso y reintentar sin volver a ingresar la conexión. Al aceptar, el cliente pasa a la sala de espera; si un peer registrado se desconecta mientras la sala espera jugadores, el Host lo elimina del roster y actualiza el lobby.
 
 El menú solicita la IP y el puerto del Host; no hay descubrimiento automático de salas. El modo `demo` también usa TCP real sobre `localhost`, igual que dos equipos separados.
 
 ## P2P (diagrama "2. Componentes - P2P")
 - Estrella: el Host abre un `ServerSocket`; hasta 3 peers se conectan a él por TCP.
-- `ControlUnirsePartida` procesa los mensajes de unión y delega los mensajes del juego a `GestorJuego`; `GestorRed` implementa `IGestorRed`.
+- `Aplicacion.ControlUnirsePartida` procesa los mensajes de unión y delega otros mensajes a `GestorJuego`; `GestorRed` implementa `IGestorRed`.
 - Solo el Host tiene `FachadaPartida` (estado oficial). Los demás guardan la última instantánea en su `ModeloPresentacion`.
-- El Host admite hasta 4 jugadores en total; el cliente ingresa la IP y el puerto, y recibe el estado inicial o el motivo del rechazo.
-- Al aceptar el registro, el Host envía el estado actual de la sala al nuevo peer.
+- El Host admite hasta 4 jugadores en total; el cliente ingresa la IP y el puerto y ve la aceptación o el motivo del rechazo.
+- La pantalla de unión presenta el resultado de esta solicitud; el intercambio de estados de juego corresponde a los flujos de partida.
 
 ## Flujo del CU Ejecutar turno
 **Diagrama 3 (Petición):** clic → `PantallaPartida` → `ControladorJuego.solicitarAccion` → `ModeloPresentacion.validarAccion`
@@ -103,20 +103,16 @@ Usa el mismo camino P2P que Ejecutar turno, con dos acciones nuevas: `SOLICITAR_
 - Abajo se dice de quién falta la confirmación.
 
 **Para el CU Unirse a partida:**
-- Por ahora los jugadores se inscriben en `Parchis.crearHost`. Al unirse alguien hay que llamar a `FachadaPartida.inscribirJugador(...)` y luego
-  difundir el estado. `GestorJuego.difundirEstadoOficial()` sigue privado, así que habrá que exponer un método para eso.
-- El aviso `Notificacion` del Lobby es compartido. `PantallaLobby` cambia su texto y su acción según lo que esté pasando.
+- La unión registra nombre, color y avatar antes de difundir el nuevo estado; con cuatro jugadores se inicia automáticamente.
+- La creación de sala aplica el número de fichas, casillas seguras por ala y dado de salida elegidos en Configuración.
+- Al finalizar, el Host difunde la clasificación y cada peer muestra la pantalla de resultados.
 
 ## Pruebas
-- Las pruebas no están en `src/test` todavía.
-- Lo que se comprobó en este CU:
-  - 29 reglas del dominio.
-  - 15 casos P2P entre 3 peers: solicitar, confirmar, iniciar, carrera de dos solicitudes e inicio automático con 4.
-  - El flujo con clics en 3 ventanas: las tres cambian a la partida.
-  - Las pruebas anteriores de Ejecutar turno siguen pasando.
+- No hay pruebas automatizadas en `src/test` todavía. `mvn test` compila el proyecto, pero no ejecuta casos de prueba.
 
 ## Tablero (Fig. 1 del documento del juego)
 - Casillas 1–68. Salidas: amarillo 5, azul 22, rojo 39, verde 56.
 - Seguras: 5, 12, 17, 22, 29, 34, 39, 46, 51, 56, 63, 68.
 - Cada ficha avanza 63 casillas desde su salida hasta su entrada (amarillo 68, azul 17, rojo 34, verde 51), recorre su pasillo de 7 casillas y llega a la meta (rebota si se pasa).
 - Posiciones en `obtenerPosiciones()`: `-1` base · `1..68` casilla · `69..75` pasillo · `76` meta.
+- La regla de salida, los bonos por captura/meta, las casillas seguras, las barreras, los seis consecutivos y la victoria están implementados en Dominio; la partida usa el estado del Host como autoridad.

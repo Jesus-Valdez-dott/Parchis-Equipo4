@@ -19,12 +19,23 @@ public class Tablero {
     /** Casillas seguras del perímetro, incluidas las cuatro salidas. */
     public static final Set<Integer> SEGURAS_POR_DEFECTO =
             Set.of(5, 12, 17, 22, 29, 34, 39, 46, 51, 56, 63, 68);
+    private static final int CASILLAS_POR_ALA = 17;
+    private static final int[] POSICIONES_SEGURAS_ALA = {5, 12, 17, 1, 8};
 
     private final List<Casilla> casillas;
     private final Map<String, Ficha> fichas;
+    private final int numCasillasSegurasPorAla;
     private Map<ColorJugador, Integer> casillasDeSalida;
 
     public Tablero() {
+        this(3);
+    }
+
+    public Tablero(int numCasillasSegurasPorAla) {
+        if (numCasillasSegurasPorAla < 1 || numCasillasSegurasPorAla > POSICIONES_SEGURAS_ALA.length) {
+            throw new IllegalArgumentException("Las casillas seguras por ala deben estar entre 1 y 5");
+        }
+        this.numCasillasSegurasPorAla = numCasillasSegurasPorAla;
         this.casillas = new ArrayList<>();
         this.fichas = new LinkedHashMap<>();
         this.casillasDeSalida = new EnumMap<>(ColorJugador.class);
@@ -32,9 +43,21 @@ public class Tablero {
         casillasDeSalida.put(ColorJugador.AZUL, 22);
         casillasDeSalida.put(ColorJugador.ROJO, 39);
         casillasDeSalida.put(ColorJugador.VERDE, 56);
+        Set<Integer> seguras = calcularIndicesSeguros(numCasillasSegurasPorAla);
         for (int numero = 1; numero <= Ficha.CASILLAS_TABLERO; numero++) {
-            casillas.add(new Casilla(numero, SEGURAS_POR_DEFECTO.contains(numero)));
+            casillas.add(new Casilla(numero, seguras.contains(numero)));
         }
+    }
+
+    private static Set<Integer> calcularIndicesSeguros(int cantidadPorAla) {
+        java.util.HashSet<Integer> seguras = new java.util.HashSet<>();
+        for (int ala = 0; ala < 4; ala++) {
+            int base = ala * CASILLAS_POR_ALA;
+            for (int i = 0; i < cantidadPorAla; i++) {
+                seguras.add(base + POSICIONES_SEGURAS_ALA[i]);
+            }
+        }
+        return seguras;
     }
 
     // ------------------------------------------------------------------
@@ -44,6 +67,12 @@ public class Tablero {
     public void registrarFichas(List<Ficha> fichasJugador) {
         for (Ficha f : fichasJugador) {
             fichas.put(f.getIdFicha(), f);
+        }
+    }
+
+    public void retirarFichas(List<Ficha> fichasJugador) {
+        for (Ficha ficha : fichasJugador) {
+            fichas.remove(ficha.getIdFicha());
         }
     }
 
@@ -177,6 +206,10 @@ public class Tablero {
 
     public void configurarSalidas(Map<ColorJugador, Integer> configuracion) {
         this.casillasDeSalida = new EnumMap<>(configuracion);
+    }
+
+    public int getNumCasillasSegurasPorAla() {
+        return numCasillasSegurasPorAla;
     }
 
     // ------------------------------------------------------------------

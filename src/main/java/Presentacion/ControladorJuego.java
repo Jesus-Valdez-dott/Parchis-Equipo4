@@ -66,6 +66,8 @@ public class ControladorJuego implements IPresentacionJuego {
                 && !"EN_CURSO".equals(estadoAnterior);
         if (acabaDeIniciar && navegador != null) {
             navegador.mostrarPartida();
+        } else if ("FINALIZADO".equals(instantanea.getEstadoJuego()) && navegador != null) {
+            navegador.mostrarResultados(modelo.obtenerDatosVista());
         }
     }
 

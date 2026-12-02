@@ -21,7 +21,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
 import javax.swing.JPanel;
 
@@ -55,13 +54,14 @@ public class PanelTablero extends JPanel {
     private static final String[] COLOR_BRAZO = {"ROJO", "AZUL", "AMARILLO", "VERDE"};
     /** Casilla central exterior de cada brazo (casilla de entrada al pasillo). */
     private static final int[] CASILLA_ENTRADA = {34, 17, 68, 51};
-    private static final Set<Integer> SEGURAS = Set.of(5, 12, 17, 22, 29, 34, 39, 46, 51, 56, 63, 68);
+    private static final int[] POSICIONES_SEGURAS_ALA = {5, 12, 17, 1, 8};
     private static final Map<Integer, String> SALIDAS = Map.of(39, "ROJO", 22, "AZUL", 5, "AMARILLO", 56, "VERDE");
 
     // Datos a pintar (los pone la PantallaPartida)
     private Map<String, Integer> posiciones = new LinkedHashMap<>();
     private Map<String, String> coloresJugadores = new HashMap<>();
     private List<String> fichasSeleccionables = new ArrayList<>();
+    private int casillasSegurasPorAla = 3;
 
     // Dónde quedó dibujada cada ficha (para detectar clics)
     private final Map<String, Ellipse2D> fichasDibujadas = new HashMap<>();
@@ -87,10 +87,11 @@ public class PanelTablero extends JPanel {
     }
 
     public void mostrar(Map<String, Integer> posiciones, Map<String, String> coloresJugadores,
-            List<String> fichasSeleccionables) {
+            List<String> fichasSeleccionables, int casillasSegurasPorAla) {
         this.posiciones = posiciones != null ? posiciones : new LinkedHashMap<>();
         this.coloresJugadores = coloresJugadores != null ? coloresJugadores : new HashMap<>();
         this.fichasSeleccionables = fichasSeleccionables != null ? fichasSeleccionables : Collections.emptyList();
+        this.casillasSegurasPorAla = casillasSegurasPorAla;
         repaint();
     }
 
@@ -307,7 +308,7 @@ public class PanelTablero extends JPanel {
 
             Rectangle2D b = s.getBounds2D();
             double cx = b.getCenterX(), cy = b.getCenterY();
-            if (SEGURAS.contains(n)) {
+            if (esCasillaSegura(n)) {
                 // Seguro: puntito gris; salida: puntito blanco con borde
                 double r = u * (salida != null ? 0.2 : 0.15);
                 Ellipse2D circ = new Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r);
@@ -316,6 +317,7 @@ public class PanelTablero extends JPanel {
                 g.setColor(new Color(0x55, 0x55, 0x55));
                 g.draw(circ);
             }
+
             if (!MOSTRAR_NUMEROS) {
                 continue;
             }
@@ -331,6 +333,17 @@ public class PanelTablero extends JPanel {
             }
             g.drawString(txt, (float) tx, (float) ty);
         }
+    }
+
+    private boolean esCasillaSegura(int casilla) {
+        int ala = (casilla - 1) / 17;
+        int posicionEnAla = casilla - ala * 17;
+        for (int i = 0; i < casillasSegurasPorAla; i++) {
+            if (POSICIONES_SEGURAS_ALA[i] == posicionEnAla) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void dibujarPasillosYMeta(Graphics2D g) {

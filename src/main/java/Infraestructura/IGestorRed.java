@@ -18,6 +18,11 @@ public interface IGestorRed {
     /** Solicita unirse a una partida identificada por idPartida. */
     void solicitarUnion(String idPartida, String idJugador);
 
+    /** Solicita unirse con el nombre y avatar elegidos por el jugador. */
+    default void solicitarUnion(String idPartida, String idJugador, String nombre, String idAvatar) {
+        solicitarUnion(idPartida, idJugador);
+    }
+
     /** Host -> peer que originó el mensaje de solicitud de unión. */
     void enviarRespuestaUnion(MensajeRespuestaUnion mensaje);
 

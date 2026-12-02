@@ -18,6 +18,7 @@ public final class ConexionPeer {
     private volatile String idJugador;
     private volatile String idJugadorPendiente;
     private volatile boolean activa = true;
+    private volatile ManejadorConexion manejador;
     private volatile Consumer<MensajeRed> receptor;
     private volatile Consumer<String> alDesconectar;
 
@@ -36,7 +37,8 @@ public final class ConexionPeer {
     }
 
     public void iniciarRecepcion() {
-        Thread lector = new Thread(new ManejadorConexion(this), "Parchis-LectorTCP");
+        manejador = new ManejadorConexion(this);
+        Thread lector = new Thread(manejador, "Parchis-LectorTCP");
         lector.setDaemon(true);
         lector.start();
     }

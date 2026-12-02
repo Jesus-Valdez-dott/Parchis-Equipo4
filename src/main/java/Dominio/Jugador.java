@@ -19,14 +19,20 @@ public class Jugador {
     private List<Ficha> fichas;
 
     public Jugador(String idJugador, String nombre, String avatar, ColorJugador color) {
+        this(idJugador, nombre, avatar, color, 4);
+    }
+
+    public Jugador(String idJugador, String nombre, String avatar, ColorJugador color, int numeroFichas) {
+        if (numeroFichas < 3 || numeroFichas > 6) {
+            throw new IllegalArgumentException("Cada jugador debe tener entre 3 y 6 fichas");
+        }
         this.idJugador = idJugador;
         this.nombre = nombre;
         this.avatar = avatar;
         this.color = color;
         this.fichas = new ArrayList<>();
         
-        // Inicializamos las 4 fichas requeridas para cada jugador
-        for (int i = 1; i <= 4; i++) {
+        for (int i = 1; i <= numeroFichas; i++) {
             // Le pasamos el color a cada ficha al momento de crearla
             this.fichas.add(new Ficha(idJugador + "_F" + i, color)); 
         }
@@ -47,8 +53,7 @@ public class Jugador {
     }
 
     public boolean tieneTodasLasFichasEnMeta() {
-        // El jugador gana cuando sus 4 fichas llegan a la meta
-        return obtenerCantidadFichasEnMeta() == 4; 
+        return obtenerCantidadFichasEnMeta() == fichas.size();
     }
 
     // Getters y Setters tradicionales

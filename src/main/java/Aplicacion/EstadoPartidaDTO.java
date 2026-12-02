@@ -25,6 +25,8 @@ public final class EstadoPartidaDTO implements Serializable {
     private final Map<String, String> coloresJugadores;
     private final Map<String, String> nombresJugadores;
     private final Map<String, Integer> avataresJugadores;
+    private final int casillasSegurasPorAla;
+    private final Map<String, Integer> posicionesFinales;
     private final String estadoJuego;
     private final String ganador;
     private final String solicitanteInicio;
@@ -33,7 +35,9 @@ public final class EstadoPartidaDTO implements Serializable {
     public EstadoPartidaDTO(int valorDado, String jugadorActual, List<String> fichasMovibles,
             Map<String, Integer> posiciones, Map<String, String> coloresJugadores,
             Map<String, String> nombresJugadores, Map<String, Integer> avataresJugadores,
-            String estadoJuego, String ganador, String solicitanteInicio, List<String> jugadoresConfirmados) {
+            int casillasSegurasPorAla, Map<String, Integer> posicionesFinales,
+            String estadoJuego, String ganador,
+            String solicitanteInicio, List<String> jugadoresConfirmados) {
         this.valorDado = valorDado;
         this.jugadorActual = jugadorActual;
         this.fichasMovibles = Collections.unmodifiableList(new ArrayList<>(fichasMovibles));
@@ -41,6 +45,8 @@ public final class EstadoPartidaDTO implements Serializable {
         this.coloresJugadores = Collections.unmodifiableMap(new LinkedHashMap<>(coloresJugadores));
         this.nombresJugadores = Collections.unmodifiableMap(new LinkedHashMap<>(nombresJugadores));
         this.avataresJugadores = Collections.unmodifiableMap(new LinkedHashMap<>(avataresJugadores));
+        this.casillasSegurasPorAla = casillasSegurasPorAla;
+        this.posicionesFinales = Collections.unmodifiableMap(new LinkedHashMap<>(posicionesFinales));
         this.estadoJuego = estadoJuego;
         this.ganador = ganador;
         this.solicitanteInicio = solicitanteInicio;
@@ -54,6 +60,8 @@ public final class EstadoPartidaDTO implements Serializable {
     public Map<String, String> getColoresJugadores() { return coloresJugadores; }
     public Map<String, String> getNombresJugadores() { return nombresJugadores; }
     public Map<String, Integer> getAvataresJugadores() { return avataresJugadores; }
+    public int getCasillasSegurasPorAla() { return casillasSegurasPorAla; }
+    public Map<String, Integer> getPosicionesFinales() { return posicionesFinales; }
     public String getEstadoJuego() { return estadoJuego; }
     public String getGanador() { return ganador; }
     public String getSolicitanteInicio() { return solicitanteInicio; }

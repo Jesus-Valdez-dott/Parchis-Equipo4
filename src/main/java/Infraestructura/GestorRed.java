@@ -84,10 +84,15 @@ public final class GestorRed implements IGestorRed {
 
     @Override
     public void solicitarUnion(String idPartida, String idJugador) {
+        solicitarUnion(idPartida, idJugador, idJugador, "avatar1");
+    }
+
+    @Override
+    public void solicitarUnion(String idPartida, String idJugador, String nombre, String idAvatar) {
         if (rol != RolPeer.CLIENTE || conexionHost == null) {
             throw new IllegalStateException("Primero hay que conectarse al Host");
         }
-        conexionHost.enviar(new MensajeSolicitudUnion(idPartida, idJugador));
+        conexionHost.enviar(new MensajeSolicitudUnion(idPartida, idJugador, nombre, idAvatar));
     }
 
     @Override
@@ -273,6 +278,10 @@ public final class GestorRed implements IGestorRed {
             }
         } else {
             solicitantes.values().removeIf(peer -> peer == conexion);
+            String idJugador = conexion.getIdJugador();
+            if (idJugador != null) {
+                notificarPeerDesconectado(idJugador);
+            }
             notificarConexionActualizada();
         }
     }
@@ -294,6 +303,13 @@ public final class GestorRed implements IGestorRed {
         INotificadorRed receptor = notificador;
         if (receptor != null) {
             receptor.conexionPerdida(motivo);
+        }
+    }
+
+    private void notificarPeerDesconectado(String idJugador) {
+        INotificadorRed receptor = notificador;
+        if (receptor != null) {
+            receptor.peerDesconectado(idJugador);
         }
     }
 

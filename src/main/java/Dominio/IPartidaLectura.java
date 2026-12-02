@@ -48,6 +48,11 @@ public interface IPartidaLectura {
     /** idJugador del ganador, o null si la partida no ha terminado. */
     String obtenerGanador();
 
+    int obtenerCasillasSegurasPorAla();
+
+    /** Clasificación final: idJugador -> casillas restantes, de menor a mayor. */
+    Map<String, Integer> obtenerTablaPosicionesFinales();
+
     // Personalizar Jugador
     //---------------------------
     /** Perfil ya guardado en esta sesión; vacío si el jugador aún no personaliza. */
