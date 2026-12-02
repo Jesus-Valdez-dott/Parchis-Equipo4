@@ -7,9 +7,9 @@ import Dominio.Juego;
 import Dominio.Jugador;
 import Infraestructura.GestorRed;
 import Presentacion.ControladorJuego;
-import Presentacion.ControladorSala;
 import Presentacion.ControlUnirsePartida;
 import Presentacion.ModeloPresentacion;
+import Presentacion.NavegadorPantallas;
 import Presentacion.PantallaLobby;
 import Presentacion.PantallaPartida;
 import Presentacion.PantallaUnirsePartida;
@@ -33,6 +33,7 @@ import javax.swing.SwingUtilities;
  * Uso:
  *   (sin argumentos)            menú principal
  *   demo  [jugadores] [puerto]  igual, eligiendo 2, 3 o 4 jugadores
+ *                               (con 4 la partida inicia sola: CU Iniciar partida)
  *   host  [jugadores] [puerto]  este equipo es el Host y juega como J1
  *   cliente <idJugador> [ipHost] [puerto]   p. ej.: cliente J2 192.168.1.10 5000
  *
@@ -49,7 +50,7 @@ public class Parchis {
             try {
                 switch (modo) {
                     case "host": {
-                        int jugadores = entero(args, 1, 4);
+                        int jugadores = entero(args, 1, 3);
                         int puerto = entero(args, 2, PUERTO_POR_DEFECTO);
                         crearHost(jugadores, puerto).setVisible(true);
                         break;
@@ -62,7 +63,7 @@ public class Parchis {
                         break;
                     }
                     case "demo": {
-                        int jugadores = entero(args, 1, 4);
+                        int jugadores = entero(args, 1, 3);
                         int puerto = entero(args, 2, PUERTO_POR_DEFECTO);
                         demoLocal(jugadores, puerto);
                         break;
@@ -94,7 +95,7 @@ public class Parchis {
         GestorJuego gestorJuego = new GestorJuego("J1", crearRed(), fachada);
         new ControlUnirsePartida(gestorJuego.getGestorRed(), fachada, null, gestorJuego,
                 gestorJuego::publicarEstadoOficial, ID_PARTIDA, "J1");
-        VentanaParchis ventana = armarPresentacion(gestorJuego, "J1 (Host)", true);
+        VentanaParchis ventana = armarPresentacion(gestorJuego, "J1 (Host)");
         gestorJuego.iniciarComoHost(puerto);
         return ventana;
     }
@@ -105,7 +106,7 @@ public class Parchis {
         GestorJuego gestorJuego = new GestorJuego(idJugador, red, null);
         ControlUnirsePartida controlUnion = new ControlUnirsePartida(
                 red, null, null, gestorJuego, null, ID_PARTIDA, idJugador);
-        VentanaParchis ventana = armarPresentacion(gestorJuego, idJugador, false);
+        VentanaParchis ventana = armarPresentacion(gestorJuego, idJugador);
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() throws Exception {
@@ -137,27 +138,23 @@ public class Parchis {
         return new GestorRed();
     }
 
-    /** Capa de Presentación (MVC): modelo, controlador y vista observando al modelo. */
-    private static VentanaParchis armarPresentacion(GestorJuego gestorJuego, String titulo, boolean esHost) {
+    /** Capa de Presentación (MVC): el Lobby y el tablero observan el mismo modelo. */
+    private static VentanaParchis armarPresentacion(GestorJuego gestorJuego, String titulo) {
         ModeloPresentacion modelo = new ModeloPresentacion(gestorJuego.getIdJugadorLocal());
         ControladorJuego controlador = new ControladorJuego(modelo, gestorJuego);
-        PantallaPartida vista = new PantallaPartida(controlador, modelo);
-        modelo.agregarObservador(vista);
+        PantallaLobby lobby = new PantallaLobby(controlador, modelo);
+        PantallaPartida partida = new PantallaPartida(controlador, modelo);
+        modelo.agregarObservador(lobby);
+        modelo.agregarObservador(partida);
         VentanaParchis ventana = new VentanaParchis("Parchís - " + titulo);
-        PantallaLobby lobby = new PantallaLobby();
-        ControladorSala sala = new ControladorSala(ventana, lobby, vista, modelo, esHost,
-                () -> {
-                    if (!gestorJuego.iniciarPartida()) {
-                        lobby.setMensajeInferior("Se requieren 2 jugadores para iniciar");
-                    }
-                },
-                () -> {
-                    gestorJuego.cerrar();
-                    ventana.setTitle("Parchís");
-                    ventana.mostrar(crearPantallaInicio(ventana));
-                });
-        modelo.agregarObservador(sala);
-        ventana.mostrar(lobby);
+        NavegadorPantallas navegador = new NavegadorPantallas(ventana, lobby, partida);
+        controlador.setNavegador(navegador);
+        navegador.mostrarLobby();
+        lobby.getBotonVolver().addActionListener(e -> {
+            gestorJuego.cerrar();
+            ventana.setTitle("Parchís");
+            ventana.mostrar(crearPantallaInicio(ventana));
+        });
         return ventana;
     }
 
@@ -277,19 +274,19 @@ public class Parchis {
         ModeloPresentacion modelo = new ModeloPresentacion(idJugador);
         ControladorJuego controlador = new ControladorJuego(modelo, gestorJuego);
         PantallaPartida partida = new PantallaPartida(controlador, modelo);
+        PantallaLobby lobby = new PantallaLobby(controlador, modelo);
+        modelo.agregarObservador(lobby);
         modelo.agregarObservador(partida);
-        PantallaLobby lobby = new PantallaLobby();
         VentanaParchis sala = ventana;
-        ControladorSala controladorSala = new ControladorSala(sala, lobby, partida, modelo, false,
-                () -> { },
-                () -> {
-                    gestorJuego.cerrar();
-                    sala.setTitle("Parchís");
-                    sala.mostrar(crearPantallaInicio(sala));
-                });
-        modelo.agregarObservador(controladorSala);
+        NavegadorPantallas navegador = new NavegadorPantallas(sala, lobby, partida);
+        controlador.setNavegador(navegador);
         sala.setTitle("Parchís - " + idJugador);
-        sala.mostrar(lobby);
+        navegador.mostrarLobby();
+        lobby.getBotonVolver().addActionListener(e -> {
+            gestorJuego.cerrar();
+            sala.setTitle("Parchís");
+            sala.mostrar(crearPantallaInicio(sala));
+        });
         pantalla.getBotonConectarPorIp().setEnabled(false);
 
         String hostIp = ip;
