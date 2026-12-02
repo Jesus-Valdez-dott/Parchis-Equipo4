@@ -1,6 +1,10 @@
 package com.mycompany.parchis;
 
 import Aplicacion.GestorJuego;
+import Aplicacion.GestorPersonalizacion;
+import Aplicacion.IConsultaPerfilJugador;
+import Aplicacion.MapeadorPerfil;
+import Aplicacion.dto.PerfilDTO;
 import Dominio.ColorJugador;
 import Dominio.FachadaPartida;
 import Dominio.Juego;
@@ -13,7 +17,13 @@ import Presentacion.NavegadorPantallas;
 import Presentacion.PantallaLobby;
 import Presentacion.PantallaPartida;
 import Presentacion.PantallaUnirsePartida;
+import Presentacion.PantallaPersonalizarAvatar;
+import Presentacion.PantallaPersonalizarColor;
+import Presentacion.PantallaPersonalizarNombre;
 import Presentacion.VentanaParchis;
+import Presentacion.personalizacion.ControladorPersonalizacion;
+import Presentacion.personalizacion.ModeloPresentacionPersonalizacion;
+import Presentacion.personalizacion.VistaPersonalizacion;
 import com.parchis.aplicacion.ExcepcionRed;
 import com.parchis.aplicacion.IController;
 import com.parchis.dominio.ConfiguracionPartida;
@@ -43,6 +53,15 @@ public class Parchis {
 
     private static final int PUERTO_POR_DEFECTO = 5000;
     private static final String ID_PARTIDA = "PARTIDA_PARCHIS_01";
+
+    /**
+     * Personalizar Jugador. Vive toda la sesión para que el perfil
+     * guardado desde el menú siga disponible al crear la sala. Usa una
+     * FachadaPartida previa a la partida (sin Juego ni Dado).
+     */
+    private static final GestorPersonalizacion GESTOR_PERSONALIZACION =
+            new GestorPersonalizacion(new FachadaPartida(), new MapeadorPerfil());
+    private static final IConsultaPerfilJugador CONSULTA_PERFIL = GESTOR_PERSONALIZACION;
 
     public static void main(String[] args) {
         String modo = args.length > 0 ? args[0].toLowerCase() : "menu";
@@ -88,7 +107,11 @@ public class Parchis {
     public static VentanaParchis crearHost(int numJugadores, int puerto, ConfiguracionPartida config) throws Exception {
         Juego juego = new Juego(ID_PARTIDA, numJugadores);
         juego.setNumeroSalida(config.getNumDadoSalida());
-        if (!juego.agregarJugador(new Jugador("J1", "Anfitrión", "avatar1", ColorJugador.ROJO))) {
+        // Nombre y avatar del perfil guardado en Personalizar Jugador (si existe)
+        PerfilDTO perfil = CONSULTA_PERFIL.obtenerPerfilGuardado().orElse(null);
+        String nombreHost = perfil != null ? perfil.getNombre() : "Anfitrión";
+        String avatarHost = perfil != null ? perfil.getIdAvatar() : "avatar1";
+        if (!juego.agregarJugador(new Jugador("J1", nombreHost, avatarHost, ColorJugador.ROJO))) {
             throw new IllegalStateException("No se pudo registrar al anfitrión");
         }
         FachadaPartida fachada = new FachadaPartida(juego);
@@ -182,7 +205,7 @@ public class Parchis {
         PantallaInicioPanel inicio = new PantallaInicioPanel(
                 () -> mostrarPantallaConfiguracion(ventana, refInicio[0]),
                 () -> mostrarPantallaUnion(ventana, refInicio[0]),
-                null);
+                () -> mostrarPersonalizacion(ventana, refInicio[0]));
         refInicio[0] = inicio;
         return inicio;
     }
@@ -318,6 +341,18 @@ public class Parchis {
             }
         };
         conexion.execute();
+    }
+
+    /** Personalizar Jugador: MVC sobre las tres pantallas existentes. No usa la red. */
+    private static void mostrarPersonalizacion(VentanaParchis ventana, JComponent inicio) {
+        ModeloPresentacionPersonalizacion modelo = new ModeloPresentacionPersonalizacion();
+        ControladorPersonalizacion controlador = new ControladorPersonalizacion(modelo, GESTOR_PERSONALIZACION);
+        VistaPersonalizacion vista = new VistaPersonalizacion(modelo, controlador,
+                new PantallaPersonalizarNombre(), new PantallaPersonalizarAvatar(), new PantallaPersonalizarColor(),
+                ventana::mostrar,
+                () -> ventana.mostrar(inicio));   // al guardar o cancelar regresa al menú
+        modelo.agregarObservador(vista);
+        controlador.iniciarPersonalizacion();
     }
 
     private static int entero(String[] args, int i, int porDefecto) {
