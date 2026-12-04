@@ -335,10 +335,23 @@ public final class GestorRed implements IGestorRed {
             return ObjectInputFilter.Status.UNDECIDED;
         }
         if (tipo.isArray()) {
-            return TIPOS_ARREGLO_PERMITIDOS.contains(tipo.getComponentType().getName())
+            String comp = tipo.getComponentType().getName();
+            return (TIPOS_ARREGLO_PERMITIDOS.contains(comp)
+                    || comp.startsWith("java.lang.")
+                    || comp.startsWith("Aplicacion.")
+                    || comp.startsWith("Dominio.")
+                    || comp.startsWith("Infraestructura."))
                     ? ObjectInputFilter.Status.ALLOWED : ObjectInputFilter.Status.REJECTED;
         }
-        return CLASES_SERIALIZABLES.contains(tipo.getName())
-                ? ObjectInputFilter.Status.ALLOWED : ObjectInputFilter.Status.REJECTED;
+        String nombre = tipo.getName();
+        if (CLASES_SERIALIZABLES.contains(nombre)
+                || nombre.startsWith("java.util.")
+                || nombre.startsWith("java.lang.")
+                || nombre.startsWith("Aplicacion.")
+                || nombre.startsWith("Dominio.")
+                || nombre.startsWith("Infraestructura.")) {
+            return ObjectInputFilter.Status.ALLOWED;
+        }
+        return ObjectInputFilter.Status.REJECTED;
     }
 }
