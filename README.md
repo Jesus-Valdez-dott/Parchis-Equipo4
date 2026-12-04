@@ -84,6 +84,7 @@ Usa el mismo camino P2P que Ejecutar turno, con dos acciones nuevas: `SOLICITAR_
 - Con 4 inscritos la partida inicia sola.
 - Si alguien se une mientras hay una solicitud, se reinician las confirmaciones (solo queda confirmado el solicitante).
 - Los turnos van en orden de entrada: el Host primero, luego el segundo en unirse, y así (`asignarTurnosPorOrdenDeEntrada`).
+- Cada confirmación del Host incluye el mensaje de la regla aplicada (tiradas, capturas, bonos, barreras y meta), por lo que todos los peers ven el mismo evento. Los movimientos de fichas y la clasificación final se presentan con animaciones.
 
 **Flujo:**
 - **SD-01 (petición):** INICIAR PARTIDA → `PantallaLobby.solicitarInicio` → `ControladorJuego.solicitarAccion(SOLICITAR_INICIO)` →

@@ -31,6 +31,7 @@ public final class EstadoPartidaDTO implements Serializable {
     private final String ganador;
     private final String solicitanteInicio;
     private final List<String> jugadoresConfirmados;
+    private final String mensajeEvento;
 
     public EstadoPartidaDTO(int valorDado, String jugadorActual, List<String> fichasMovibles,
             Map<String, Integer> posiciones, Map<String, String> coloresJugadores,
@@ -38,6 +39,17 @@ public final class EstadoPartidaDTO implements Serializable {
             int casillasSegurasPorAla, Map<String, Integer> posicionesFinales,
             String estadoJuego, String ganador,
             String solicitanteInicio, List<String> jugadoresConfirmados) {
+        this(valorDado, jugadorActual, fichasMovibles, posiciones, coloresJugadores,
+                nombresJugadores, avataresJugadores, casillasSegurasPorAla, posicionesFinales,
+                estadoJuego, ganador, solicitanteInicio, jugadoresConfirmados, null);
+    }
+
+    public EstadoPartidaDTO(int valorDado, String jugadorActual, List<String> fichasMovibles,
+            Map<String, Integer> posiciones, Map<String, String> coloresJugadores,
+            Map<String, String> nombresJugadores, Map<String, Integer> avataresJugadores,
+            int casillasSegurasPorAla, Map<String, Integer> posicionesFinales,
+            String estadoJuego, String ganador,
+            String solicitanteInicio, List<String> jugadoresConfirmados, String mensajeEvento) {
         this.valorDado = valorDado;
         this.jugadorActual = jugadorActual;
         this.fichasMovibles = Collections.unmodifiableList(new ArrayList<>(fichasMovibles));
@@ -51,6 +63,7 @@ public final class EstadoPartidaDTO implements Serializable {
         this.ganador = ganador;
         this.solicitanteInicio = solicitanteInicio;
         this.jugadoresConfirmados = Collections.unmodifiableList(new ArrayList<>(jugadoresConfirmados));
+        this.mensajeEvento = mensajeEvento;
     }
 
     public int getValorDado() { return valorDado; }
@@ -66,4 +79,5 @@ public final class EstadoPartidaDTO implements Serializable {
     public String getGanador() { return ganador; }
     public String getSolicitanteInicio() { return solicitanteInicio; }
     public List<String> getJugadoresConfirmados() { return jugadoresConfirmados; }
+    public String getMensajeEvento() { return mensajeEvento; }
 }

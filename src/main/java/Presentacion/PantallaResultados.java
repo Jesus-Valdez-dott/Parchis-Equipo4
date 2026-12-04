@@ -12,6 +12,7 @@ import java.awt.Graphics2D;
 import java.awt.geom.Rectangle2D;
 import javax.swing.JButton;
 import javax.swing.SwingConstants;
+import javax.swing.Timer;
 
 /**
  * Pantalla con los resultados al finalizar la partida (storyboard: "Pantalla con los resultados...").
@@ -33,6 +34,7 @@ public class PantallaResultados extends PanelDiseno {
     private final Etiqueta[] nombres = new Etiqueta[3];
     private final Etiqueta[] restantes = new Etiqueta[3];
     private final Boton continuar = new Boton("Continuar", Estilo.AZUL, Color.BLACK, 10, 10.5f, true);
+    private Timer temporizadorEntrada;
 
     public PantallaResultados() {
         agregar(new TituloDorado("RESULTADOS", 120), 230, 0, 740, 165);
@@ -79,6 +81,51 @@ public class PantallaResultados extends PanelDiseno {
     }
 
     public JButton getBotonContinuar() { return continuar; }
+
+    /** Revela la clasificación en orden, con una entrada deslizante por puesto. */
+    public void animarEntrada() {
+        if (temporizadorEntrada != null) {
+            temporizadorEntrada.stop();
+        }
+        for (int i = 0; i < 3; i++) {
+            if (nombres[i].isVisible()) {
+                moverFila(i, Y_FILAS[i] + 48);
+            }
+        }
+        final long inicio = System.nanoTime();
+        final int[] ultimaY = {Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        temporizadorEntrada = new Timer(16, e -> {
+            long transcurrido = (System.nanoTime() - inicio) / 1_000_000L;
+            boolean terminada = true;
+            for (int i = 0; i < 3; i++) {
+                if (!nombres[i].isVisible()) {
+                    continue;
+                }
+                double progreso = Math.max(0, Math.min(1, (transcurrido - i * 230) / 430.0));
+                double suave = 1 - Math.pow(1 - progreso, 3);
+                int y = Y_FILAS[i] + (int) Math.round(48 * (1 - suave));
+                if (y != ultimaY[i]) {
+                    moverFila(i, y);
+                    ultimaY[i] = y;
+                }
+                if (progreso < 1) {
+                    terminada = false;
+                }
+            }
+            if (terminada) {
+                temporizadorEntrada.stop();
+                temporizadorEntrada = null;
+            }
+        });
+        temporizadorEntrada.start();
+    }
+
+    private void moverFila(int i, int y) {
+        mover(medallas[i], 424, y + 6, 40, 50);
+        mover(avatares[i], 461, y + 1, 60, 60);
+        mover(nombres[i], 526, y + 18, 200, 24);
+        mover(restantes[i], 718, y + 14, 75, 32);
+    }
 
     /** Columna tan con líneas negras entre filas. */
     @Override

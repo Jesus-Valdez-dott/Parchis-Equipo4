@@ -52,6 +52,9 @@ public interface IFachadaPartida extends IPartidaLectura {
     /** Versión del estado oficial; aumenta en 1 con cada acción aceptada. */
     int obtenerVersion();
 
+    /** Mensaje de regla generado por la última acción aceptada. */
+    String obtenerMensajeEvento();
+
     /**
      * Personalizar Jugador: valida y, solo si todo es correcto, reemplaza el
      * perfil guardado. Si hay errores, el perfil anterior se conserva.

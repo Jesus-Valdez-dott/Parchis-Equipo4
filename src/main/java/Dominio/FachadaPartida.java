@@ -23,6 +23,7 @@ public class FachadaPartida implements IFachadaPartida {
     private final ReglasMovimiento reglasMovimiento;
     private final Dado dado;
     private int version;
+    private String mensajeEvento;
 
     // Personalizar Jugador
     private final CatalogoAvatares catalogoAvatares;
@@ -39,6 +40,7 @@ public class FachadaPartida implements IFachadaPartida {
         this.reglasMovimiento = new ReglasMovimiento();
         this.dado = null;
         this.version = 0;
+        this.mensajeEvento = null;
         this.catalogoAvatares = new CatalogoAvatares();
         this.paletaColores = new PaletaColores();
     }
@@ -53,6 +55,7 @@ public class FachadaPartida implements IFachadaPartida {
         this.reglasMovimiento = new ReglasMovimiento();
         this.dado = dado;
         this.version = 0;
+        this.mensajeEvento = null;
         this.catalogoAvatares = new CatalogoAvatares();
         this.paletaColores = new PaletaColores();
     }
@@ -74,23 +77,27 @@ public class FachadaPartida implements IFachadaPartida {
             if (!juego.puedeLanzar(idJugador)) {
                 return ResultadoAccion.rechazado("No se permite lanzar ahora", version);
             }
-            lanzarYRegistrar();
+            mensajeEvento = lanzarYRegistrar(idJugador);
         } else if (MOVER_FICHA.equals(tipoAccion)) {
             if (!juego.puedeMover(idJugador, idFicha)
                     || !reglasMovimiento.esMovimientoValido(juego, idFicha)) {
                 return ResultadoAccion.rechazado("La ficha no puede moverse ahora", version);
             }
-            moverYAplicarReglas(idJugador, idFicha);
+            mensajeEvento = moverYAplicarReglas(idJugador, idFicha);
         } else if (SOLICITAR_INICIO.equals(tipoAccion)) {
             String motivo = procesarSolicitudInicio(idJugador);   // CU Iniciar partida (SD-02)
             if (motivo != null) {
                 return ResultadoAccion.rechazado(motivo, version);
             }
+            mensajeEvento = nombreJugador(idJugador) + " propuso iniciar la partida.";
         } else if (CONFIRMAR_INICIO.equals(tipoAccion)) {
             String motivo = procesarConfirmacionInicio(idJugador); // CU Iniciar partida (SD-03)
             if (motivo != null) {
                 return ResultadoAccion.rechazado(motivo, version);
             }
+            mensajeEvento = "EN_CURSO".equals(juego.obtenerEstadoJuego())
+                    ? "Todos confirmaron. ¡Que empiece la partida!"
+                    : nombreJugador(idJugador) + " confirmó para iniciar.";
         } else {
             return ResultadoAccion.rechazado("Acción desconocida: " + tipoAccion, version);
         }
@@ -105,10 +112,16 @@ public class FachadaPartida implements IFachadaPartida {
     }
 
     @Override
+    public synchronized String obtenerMensajeEvento() {
+        return mensajeEvento;
+    }
+
+    @Override
     public synchronized boolean registrarJugador(Jugador jugador) {
         if (!juego.agregarJugador(jugador)) {
             return false;
         }
+        mensajeEvento = null;
         version++;
         return true;
     }
@@ -189,6 +202,7 @@ public class FachadaPartida implements IFachadaPartida {
         if (!juego.retirarJugadorDesconectado(idJugador)) {
             return false;
         }
+        mensajeEvento = null;
         version++;
         return true;
     }
@@ -200,6 +214,7 @@ public class FachadaPartida implements IFachadaPartida {
             return false;
         }
         juego.iniciarPartida();
+        mensajeEvento = null;
         version++;
         return true;
     }
@@ -244,6 +259,7 @@ public class FachadaPartida implements IFachadaPartida {
      */
     public synchronized void inscribirJugador(Jugador jugador) {
         juego.agregarJugador(jugador);
+        mensajeEvento = null;
         version++;
     }
 
@@ -252,7 +268,7 @@ public class FachadaPartida implements IFachadaPartida {
     // ==================================================================
 
     /** Lanza el dado y registra el resultado del turno. */
-    private void lanzarYRegistrar() {
+    private String lanzarYRegistrar(String idJugador) {
         Turno turno = juego.getTurno();
         int valor = dado.lanzar();
         turno.registrarTirada(valor);
@@ -265,19 +281,37 @@ public class FachadaPartida implements IFachadaPartida {
             }
             turno.cancelarTurno();
             juego.avanzarTurno();
+            return nombreJugador(idJugador) + " sacó tres 6 seguidos: pierde el turno"
+                    + (idUltimaFicha == null ? "." : " y su última ficha vuelve a la base.");
         } else {
             resolverContinuacion();
         }
+        if (!idJugador.equals(juego.obtenerJugadorActual())) {
+            return nombreJugador(idJugador) + " sacó " + valor
+                    + " y no tenía movimientos posibles. Pasa el turno.";
+        }
+        if (valor == 6) {
+            return nombreJugador(idJugador) + " sacó 6. ¡Vuelve a tirar!";
+        }
+        return nombreJugador(idJugador) + " sacó " + valor + ".";
     }
 
     /** Mueve una ficha y aplica las reglas correspondientes. */
-    private void moverYAplicarReglas(String idJugador, String idFicha) {
+    private String moverYAplicarReglas(String idJugador, String idFicha) {
         Turno turno = juego.getTurno();
         Tablero tablero = juego.getTablero();
 
+        AccionPendiente accion = turno.obtenerAccionActual();
+        String tipoAccion = accion != null ? accion.getTipo() : AccionPendiente.DADO;
+        int pasos = accion != null ? accion.getPasos() : 0;
         int destino = reglasMovimiento.calcularDestino(juego, idFicha);
         boolean saleDeBase = reglasMovimiento.esSalida(juego, idFicha);
         boolean llegaMeta = reglasMovimiento.esLlegadaExacta(juego, idFicha, destino);
+        Ficha ficha = tablero.obtenerFicha(idFicha);
+        List<Ficha> fichasEnOrigen = ficha != null && ficha.getPosicion() >= 1 && ficha.getPosicion() <= 68
+                ? tablero.obtenerFichasEnCasilla(ficha.getPosicion()) : List.of();
+        boolean rompeBarrera = fichasEnOrigen.size() == 2
+                && fichasEnOrigen.get(0).getColor() == fichasEnOrigen.get(1).getColor();
         turno.consumirAccion();
 
         // Captura una ficha rival si corresponde.
@@ -297,11 +331,46 @@ public class FachadaPartida implements IFachadaPartida {
         }
         turno.registrarMovimiento(idFicha);
 
+        List<String> eventos = new ArrayList<>();
+        if (saleDeBase) {
+            eventos.add(nombreJugador(idJugador) + " sacó una ficha de la base.");
+        } else if (AccionPendiente.BONO_CAPTURA.equals(tipoAccion)) {
+            eventos.add(nombreJugador(idJugador) + " avanzó 20 casillas con su bono de captura.");
+        } else if (AccionPendiente.BONO_META.equals(tipoAccion)) {
+            eventos.add(nombreJugador(idJugador) + " avanzó 10 casillas con su bono de meta.");
+        } else if (llegaMeta) {
+            eventos.add(nombreJugador(idJugador) + " llegó a la meta.");
+        } else {
+            eventos.add(nombreJugador(idJugador) + " avanzó " + pasos + " casillas.");
+        }
+        if (idVictima != null) {
+            eventos.add("Capturó a " + nombreJugador(duenoDeFicha(idVictima))
+                    + " y obtiene 20 casillas extra.");
+        }
+        if (llegaMeta) {
+            eventos.add("Obtiene 10 casillas extra para otra ficha.");
+        }
+        if (rompeBarrera) {
+            eventos.add("Abrió su barrera.");
+        }
+
         if (juego.comprobarVictoria(idJugador)) {
             juego.finalizar(idJugador);
+            eventos.add(nombreJugador(idJugador) + " completó todas sus fichas. ¡Ganó la partida!");
         } else {
             resolverContinuacion();
         }
+        return String.join(" ", eventos);
+    }
+
+    private String nombreJugador(String idJugador) {
+        Jugador jugador = juego.buscarJugador(idJugador);
+        return jugador != null ? jugador.getNombre() : idJugador;
+    }
+
+    private static String duenoDeFicha(String idFicha) {
+        int separador = idFicha.lastIndexOf("_F");
+        return separador > 0 ? idFicha.substring(0, separador) : idFicha;
     }
 
     /** Resuelve las acciones restantes del turno. */

@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import javax.swing.JPanel;
+import javax.swing.Timer;
 
 /**
  * Dibuja las 68 casillas del perímetro, las cuatro salidas y los pasillos de
@@ -59,9 +60,12 @@ public class PanelTablero extends JPanel {
 
     // Datos a pintar (los pone la PantallaPartida)
     private Map<String, Integer> posiciones = new LinkedHashMap<>();
+    private Map<String, Integer> posicionesAnimacionDesde;
     private Map<String, String> coloresJugadores = new HashMap<>();
     private List<String> fichasSeleccionables = new ArrayList<>();
     private int casillasSegurasPorAla = 3;
+    private long inicioAnimacion;
+    private Timer temporizadorAnimacion;
 
     // Dónde quedó dibujada cada ficha (para detectar clics)
     private final Map<String, Ellipse2D> fichasDibujadas = new HashMap<>();
@@ -88,10 +92,38 @@ public class PanelTablero extends JPanel {
 
     public void mostrar(Map<String, Integer> posiciones, Map<String, String> coloresJugadores,
             List<String> fichasSeleccionables, int casillasSegurasPorAla) {
-        this.posiciones = posiciones != null ? posiciones : new LinkedHashMap<>();
+        Map<String, Integer> nuevasPosiciones = posiciones != null
+                ? new LinkedHashMap<>(posiciones) : new LinkedHashMap<>();
+        boolean hayMovimiento = false;
+        for (Map.Entry<String, Integer> ficha : nuevasPosiciones.entrySet()) {
+            if (this.posiciones.containsKey(ficha.getKey())
+                    && !this.posiciones.get(ficha.getKey()).equals(ficha.getValue())) {
+                hayMovimiento = true;
+                break;
+            }
+        }
+        if (temporizadorAnimacion != null) {
+            temporizadorAnimacion.stop();
+            temporizadorAnimacion = null;
+        }
+        posicionesAnimacionDesde = hayMovimiento
+                ? new LinkedHashMap<>(this.posiciones) : null;
+        this.posiciones = nuevasPosiciones;
         this.coloresJugadores = coloresJugadores != null ? coloresJugadores : new HashMap<>();
         this.fichasSeleccionables = fichasSeleccionables != null ? fichasSeleccionables : Collections.emptyList();
         this.casillasSegurasPorAla = casillasSegurasPorAla;
+        if (hayMovimiento) {
+            inicioAnimacion = System.nanoTime();
+            temporizadorAnimacion = new Timer(16, e -> {
+                if (System.nanoTime() - inicioAnimacion >= 620_000_000L) {
+                    posicionesAnimacionDesde = null;
+                    temporizadorAnimacion.stop();
+                    temporizadorAnimacion = null;
+                }
+                repaint();
+            });
+            temporizadorAnimacion.start();
+        }
         repaint();
     }
 
@@ -384,9 +416,17 @@ public class PanelTablero extends JPanel {
             for (int i = 0; i < grupo.size(); i++) {
                 String id = grupo.get(i);
                 String color = coloresJugadores.get(dueno(id));
-                Point2D p = centroFicha(id, color, posiciones.get(id), i, grupo.size());
+                int posicion = posiciones.get(id);
+                Point2D p = centroFicha(id, color, posicion, i, grupo.size());
                 if (p == null) {
                     continue;
+                }
+                Integer posicionAnterior = posicionesAnimacionDesde == null
+                        ? null : posicionesAnimacionDesde.get(id);
+                if (posicionAnterior != null && posicionAnterior != posicion) {
+                    double progreso = Math.min(1.0,
+                            (System.nanoTime() - inicioAnimacion) / 620_000_000.0);
+                    p = puntoAnimado(id, color, posicionAnterior, posicion, i, grupo.size(), progreso);
                 }
                 double rf = posiciones.get(id) < 0 ? u * 0.48 : r;
                 Ellipse2D circ = new Ellipse2D.Double(p.getX() - rf, p.getY() - rf, 2 * rf, 2 * rf);
@@ -410,6 +450,76 @@ public class PanelTablero extends JPanel {
                 g.setColor(colorAwt(color).equals(AMARILLO) ? Color.BLACK : Color.WHITE);
                 g.drawString(num, (float) (p.getX() - fm.stringWidth(num) / 2.0), (float) (p.getY() + fm.getAscent() / 2.8));
             }
+        }
+    }
+
+    private Point2D puntoAnimado(String id, String color, int inicio, int fin,
+            int indiceGrupo, int totalGrupo, double progreso) {
+        List<Integer> ruta = rutaMovimiento(inicio, fin, color);
+        if (ruta.size() < 2) {
+            return centroFicha(id, color, fin, indiceGrupo, totalGrupo);
+        }
+        double avance = progreso * (ruta.size() - 1);
+        int segmento = Math.min((int) avance, ruta.size() - 2);
+        double fraccion = avance - segmento;
+        fraccion = fraccion * fraccion * (3 - 2 * fraccion);
+        Point2D desde = centroFicha(id, color, ruta.get(segmento), indiceGrupo, totalGrupo);
+        Point2D hasta = centroFicha(id, color, ruta.get(segmento + 1), indiceGrupo, totalGrupo);
+        return new Point2D.Double(
+                desde.getX() + (hasta.getX() - desde.getX()) * fraccion,
+                desde.getY() + (hasta.getY() - desde.getY()) * fraccion);
+    }
+
+    private List<Integer> rutaMovimiento(int inicio, int fin, String color) {
+        List<Integer> ruta = new ArrayList<>();
+        ruta.add(inicio);
+        if (inicio < 0 || fin < 0 || inicio == fin || inicio == 76) {
+            if (inicio != fin) {
+                ruta.add(fin);
+            }
+            return ruta;
+        }
+        if (inicio >= 69 && inicio <= 75) {
+            int paso = fin < inicio ? -1 : 1;
+            for (int posicion = inicio + paso; paso > 0 ? posicion <= fin : posicion >= fin; posicion += paso) {
+                ruta.add(posicion);
+            }
+            return ruta;
+        }
+        if (inicio <= 68 && fin <= 68) {
+            int posicion = inicio;
+            while (posicion != fin) {
+                posicion = posicion == 68 ? 1 : posicion + 1;
+                ruta.add(posicion);
+            }
+            return ruta;
+        }
+        if (inicio <= 68 && fin >= 69) {
+            int entrada = entradaDeColor(color);
+            int posicion = inicio;
+            while (posicion != entrada) {
+                posicion = posicion == 68 ? 1 : posicion + 1;
+                ruta.add(posicion);
+            }
+            for (int casilla = 69; casilla <= Math.min(fin, 75); casilla++) {
+                ruta.add(casilla);
+            }
+            if (fin == 76) {
+                ruta.add(76);
+            }
+            return ruta;
+        }
+        ruta.add(fin);
+        return ruta;
+    }
+
+    private static int entradaDeColor(String color) {
+        switch (color) {
+            case "ROJO": return 34;
+            case "AZUL": return 17;
+            case "AMARILLO": return 68;
+            case "VERDE": return 51;
+            default: return -1;
         }
     }
 

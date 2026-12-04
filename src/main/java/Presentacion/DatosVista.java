@@ -31,6 +31,7 @@ public final class DatosVista {
     private final List<String> jugadoresConfirmados; // CU Iniciar partida
     private final String aviso;
     private final int version;
+    private final String mensajeEvento;
 
     DatosVista(String miIdJugador, boolean hayEstado, int valorDado, String jugadorActual,
             List<String> fichasMovibles, Map<String, Integer> posiciones,
@@ -38,7 +39,7 @@ public final class DatosVista {
             Map<String, Integer> avataresJugadores, int casillasSegurasPorAla,
             Map<String, Integer> posicionesFinales, String estadoJuego, String ganador,
             String solicitanteInicio, List<String> jugadoresConfirmados,
-            String aviso, int version) {
+            String aviso, int version, String mensajeEvento) {
         this.miIdJugador = miIdJugador;
         this.hayEstado = hayEstado;
         this.valorDado = valorDado;
@@ -57,6 +58,7 @@ public final class DatosVista {
                 ? jugadoresConfirmados : Collections.emptyList();
         this.aviso = aviso;
         this.version = version;
+        this.mensajeEvento = mensajeEvento;
     }
 
     // ==================================================================
@@ -142,4 +144,5 @@ public final class DatosVista {
     public List<String> getJugadoresConfirmados() { return jugadoresConfirmados; }
     public String getAviso() { return aviso; }
     public int getVersion() { return version; }
+    public String getMensajeEvento() { return mensajeEvento; }
 }
