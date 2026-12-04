@@ -74,13 +74,6 @@ public abstract class PantallaPersonalizacion extends PanelDiseno {
         g.setColor(new Color(0xDE, 0xA5, 0x53, 105));
         g.draw(new RoundRectangle2D.Double(12.5, 20.5, 183, 635, 28, 28));
 
-        g.setPaint(new GradientPaint(218, 125, new Color(0x17, 0x0A, 0x21, 215),
-                1180, 615, new Color(0x0D, 0x05, 0x18, 185)));
-        g.fill(new RoundRectangle2D.Double(218, 125, 964, 487, 32, 32));
-        g.setColor(new Color(0xDE, 0xA5, 0x53, 82));
-        g.setStroke(new BasicStroke(1.2f));
-        g.draw(new RoundRectangle2D.Double(218.5, 125.5, 963, 486, 32, 32));
-
         g.setColor(new Color(0xFF, 0xE0, 0x7A, 48));
         for (int i = 0; i < 13; i++) {
             double x = 263 + i * 53;
