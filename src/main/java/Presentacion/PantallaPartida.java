@@ -40,6 +40,9 @@ public class PantallaPartida extends PanelDiseno implements ObservadorModelo {
     private final Dado[] dados = new Dado[4];
     private final Etiqueta[] indicaciones = new Etiqueta[4];
     private final MensajeSuperpuesto mensaje = new MensajeSuperpuesto();
+    
+    /** Colores personalizados del jugador local (solo visual). */
+    private EsquemaColores esquemaColores = EsquemaColores.CLASICO;
 
     public PantallaPartida(ControladorJuego controlador, ModeloPresentacion modelo) {
         this.controlador = controlador;
@@ -77,7 +80,15 @@ public class PantallaPartida extends PanelDiseno implements ObservadorModelo {
     public void seleccionarFicha(String idFicha) {
         controlador.solicitarAccion(TipoAccion.MOVER_FICHA, idFicha);
     }
-
+    
+    /** Aplica los colores que el jugador local eligio en Personalizar Jugador (null = clasicos). */
+    public void setEsquemaColores(EsquemaColores esquema) {
+        this.esquemaColores = esquema != null ? esquema : EsquemaColores.CLASICO;
+        enHiloSwing(this::redibujar);
+    }
+    
+    
+    
     // ==========================================
     // Observador del modelo
     // ==========================================
@@ -153,6 +164,8 @@ public class PantallaPartida extends PanelDiseno implements ObservadorModelo {
     }
 
     private void actualizarTablero(DatosVista datos) {
+        String miAsiento = datos.getColoresJugadores().get(datos.getMiIdJugador());
+        panelTablero.setPaletaColores(esquemaColores.paraAsiento(miAsiento));
         panelTablero.mostrar(datos.getPosiciones(), datos.getColoresJugadores(),
                 datos.getFichasSeleccionables(), datos.getCasillasSegurasPorAla());
     }
