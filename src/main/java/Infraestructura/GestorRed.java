@@ -41,6 +41,13 @@ public final class GestorRed implements IGestorRed {
             Collections.unmodifiableMap(new LinkedHashMap<>()).getClass().getName()
     );
 
+    // ArrayList.readObject y HashMap.readObject consultan el filtro con Object[] / Map.Entry[]
+    // antes de leer los elementos; los elementos se siguen filtrando uno a uno.
+    private static final Set<String> TIPOS_ARREGLO_PERMITIDOS = Set.of(
+            Object.class.getName(),
+            Map.Entry.class.getName()
+    );
+
     private final ClienteTCP cliente = new ClienteTCP();
     // En el Host, cada conexión se identifica por su dirección hasta registrarse.
     private final Map<String, ConexionPeer> conexionesClientes = new ConcurrentHashMap<>();
@@ -140,7 +147,11 @@ public final class GestorRed implements IGestorRed {
         }
         for (ConexionPeer conexion : Set.copyOf(conexionesClientes.values())) {
             if (conexion.isActiva()) {
-                conexion.enviar(mensaje);
+                try {
+                    conexion.enviar(mensaje);
+                } catch (IllegalStateException e) {
+                    // Ese peer ya se marcó como desconectado; los demás deben recibir el mensaje.
+                }
             }
         }
         if (mensaje instanceof ConfirmacionAccion) {
@@ -324,7 +335,8 @@ public final class GestorRed implements IGestorRed {
             return ObjectInputFilter.Status.UNDECIDED;
         }
         if (tipo.isArray()) {
-            tipo = tipo.getComponentType();
+            return TIPOS_ARREGLO_PERMITIDOS.contains(tipo.getComponentType().getName())
+                    ? ObjectInputFilter.Status.ALLOWED : ObjectInputFilter.Status.REJECTED;
         }
         return CLASES_SERIALIZABLES.contains(tipo.getName())
                 ? ObjectInputFilter.Status.ALLOWED : ObjectInputFilter.Status.REJECTED;

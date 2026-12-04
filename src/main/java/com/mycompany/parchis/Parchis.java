@@ -193,12 +193,16 @@ public class Parchis {
             ventana.setTitle("Parchís");
             ventana.mostrar(crearPantallaInicio(ventana));
         });
-        return new PresentacionPartida(lobby, navegador);
+        return new PresentacionPartida(lobby, navegador, modelo);
     }
 
     private static void mostrarSala(VentanaParchis ventana, GestorJuego gestorJuego,
             PresentacionPartida presentacion) {
-        presentacion.navegador.mostrarLobby();
+        if ("EN_CURSO".equals(presentacion.modelo.getEstadoJuego())) {
+            presentacion.navegador.mostrarPartida();   // la partida pudo iniciar antes de abrir la sala
+        } else {
+            presentacion.navegador.mostrarLobby();
+        }
         presentacion.lobby.getBotonVolver().addActionListener(e -> {
             gestorJuego.cerrar();
             ventana.setTitle("Parchís");
@@ -210,10 +214,13 @@ public class Parchis {
 
         private final PantallaLobby lobby;
         private final NavegadorPantallas navegador;
+        private final ModeloPresentacion modelo;
 
-        private PresentacionPartida(PantallaLobby lobby, NavegadorPantallas navegador) {
+        private PresentacionPartida(PantallaLobby lobby, NavegadorPantallas navegador,
+                ModeloPresentacion modelo) {
             this.lobby = lobby;
             this.navegador = navegador;
+            this.modelo = modelo;
         }
     }
 
