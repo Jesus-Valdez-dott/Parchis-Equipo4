@@ -135,7 +135,7 @@ public class ModeloPresentacion {
     public synchronized DatosVista obtenerDatosVista() {
         if (estado == null) {
             return new DatosVista(miIdJugador, false, 0, null, null, null, null,
-                    null, null, 3, null, null, null, null, null, aviso, version);
+                    null, null, 3, null, null, null, null, null, aviso, version, null);
         }
         return new DatosVista(miIdJugador, true, estado.getValorDado(), estado.getJugadorActual(),
                 estado.getFichasMovibles(), estado.getPosiciones(), estado.getColoresJugadores(),
@@ -143,7 +143,8 @@ public class ModeloPresentacion {
                 estado.getCasillasSegurasPorAla(),
                 estado.getPosicionesFinales(),
                 estado.getEstadoJuego(), estado.getGanador(),
-                estado.getSolicitanteInicio(), estado.getJugadoresConfirmados(), aviso, version);
+                estado.getSolicitanteInicio(), estado.getJugadoresConfirmados(), aviso, version,
+                estado.getMensajeEvento());
     }
 
     /** Estado del juego de la última instantánea (null si aún no llega). */

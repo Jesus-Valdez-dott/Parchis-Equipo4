@@ -43,29 +43,37 @@ public class NavegadorPantallas {
     }
 
     public void mostrarResultados(DatosVista datos) {
-        String ganador = datos.getGanador();
-        pantallaResultados.setGanador(
-                datos.getNombresJugadores().getOrDefault(ganador, ganador),
-                datos.getAvataresJugadores().getOrDefault(ganador, 0));
+        Runnable prepararYMostrar = () -> {
+            String ganador = datos.getGanador();
+            pantallaResultados.setGanador(
+                    datos.getNombresJugadores().getOrDefault(ganador, ganador),
+                    datos.getAvataresJugadores().getOrDefault(ganador, 0));
 
-        int lugar = 2;
-        for (Map.Entry<String, Integer> resultado : datos.getPosicionesFinales().entrySet()) {
-            if (resultado.getKey().equals(ganador)) {
-                continue;
+            int lugar = 2;
+            for (Map.Entry<String, Integer> resultado : datos.getPosicionesFinales().entrySet()) {
+                if (resultado.getKey().equals(ganador)) {
+                    continue;
+                }
+                if (lugar > 4) {
+                    break;
+                }
+                pantallaResultados.setLugar(lugar,
+                        datos.getNombresJugadores().getOrDefault(resultado.getKey(), resultado.getKey()),
+                        datos.getAvataresJugadores().getOrDefault(resultado.getKey(), 0),
+                        resultado.getValue());
+                lugar++;
             }
-            if (lugar > 4) {
-                break;
+            while (lugar <= 4) {
+                pantallaResultados.ocultarLugar(lugar++);
             }
-            pantallaResultados.setLugar(lugar,
-                    datos.getNombresJugadores().getOrDefault(resultado.getKey(), resultado.getKey()),
-                    datos.getAvataresJugadores().getOrDefault(resultado.getKey(), 0),
-                    resultado.getValue());
-            lugar++;
+            pantallaResultados.animarEntrada();
+            ventana.mostrar(pantallaResultados);
+        };
+        if (SwingUtilities.isEventDispatchThread()) {
+            prepararYMostrar.run();
+        } else {
+            SwingUtilities.invokeLater(prepararYMostrar);
         }
-        while (lugar <= 4) {
-            pantallaResultados.ocultarLugar(lugar++);
-        }
-        mostrar(pantallaResultados);
     }
 
     /** Los estados llegan del hilo de red; Swing solo se toca en su hilo. */

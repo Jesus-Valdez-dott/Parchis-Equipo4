@@ -1,8 +1,10 @@
 package Presentacion;
 
 import Presentacion.componentes.CampoTextoPill;
+import Presentacion.componentes.Etiqueta;
 import Presentacion.componentes.Tarjeta;
 import Presentacion.estilo.Estilo;
+import java.awt.Color;
 import javax.swing.JTextField;
 
 /**
@@ -19,9 +21,15 @@ public class PantallaPersonalizarNombre extends PantallaPersonalizacion {
 
     public PantallaPersonalizarNombre() {
         super("NOMBRE", 70);
-        Tarjeta marco = new Tarjeta(397, 116, Estilo.TAN, 14).conBorde(Estilo.ROSA, false).conBrillo(Estilo.ROSA);
-        marco.agregar(campoNombre, 24, 26, 350, 64);
-        agregar(marco, 450, 231, 397, 116);
+        Tarjeta marco = new Tarjeta(520, 190, Estilo.TAN, 20)
+                .conBorde(Estilo.DORADO, false).conBrillo(Estilo.DORADO_OSCURO);
+        marco.agregar(new Etiqueta("¿Cómo te llamamos?", Etiqueta.Tipo.NEGRITA, 23, Color.BLACK),
+                24, 22, 472, 38);
+        marco.agregar(new Etiqueta("Este nombre aparecerá en la sala y durante la partida",
+                Etiqueta.Tipo.TEXTO, 12, new Color(0x4B, 0x35, 0x2A)),
+                24, 61, 472, 24);
+        marco.agregar(campoNombre, 30, 106, 460, 58);
+        agregar(marco, 443, 244, 520, 190);
     }
 
     public JTextField getCampoNombre() { return campoNombre; }

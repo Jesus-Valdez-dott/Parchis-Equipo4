@@ -40,9 +40,10 @@ public class PantallaPartida extends PanelDiseno implements ObservadorModelo {
     private final Dado[] dados = new Dado[4];
     private final Etiqueta[] indicaciones = new Etiqueta[4];
     private final MensajeSuperpuesto mensaje = new MensajeSuperpuesto();
-    
+
     /** Colores personalizados del jugador local (solo visual). */
     private EsquemaColores esquemaColores = EsquemaColores.CLASICO;
+    private int ultimaVersionMensaje = -1;
 
     public PantallaPartida(ControladorJuego controlador, ModeloPresentacion modelo) {
         this.controlador = controlador;
@@ -123,6 +124,7 @@ public class PantallaPartida extends PanelDiseno implements ObservadorModelo {
         mostrarDado(datos);
         actualizarTablero(datos);
         mostrarEstadoGeneral(datos);
+        mostrarEvento(datos);
     }
 
     // ==========================================
@@ -179,6 +181,14 @@ public class PantallaPartida extends PanelDiseno implements ObservadorModelo {
             mensaje.mostrar(gane ? "¡Ganaste la partida!" : "Partida terminada. Ganó " + ganador, 0);
         } else if (datos.getAviso() == null) {
             mensaje.ocultar();
+        }
+    }
+
+    private void mostrarEvento(DatosVista datos) {
+        String evento = datos.getMensajeEvento();
+        if (evento != null && datos.getVersion() != ultimaVersionMensaje) {
+            ultimaVersionMensaje = datos.getVersion();
+            mensaje.mostrar(evento, 2800);
         }
     }
 

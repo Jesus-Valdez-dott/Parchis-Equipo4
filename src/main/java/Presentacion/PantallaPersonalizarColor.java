@@ -20,7 +20,8 @@ public class PantallaPersonalizarColor extends PantallaPersonalizacion {
 
     public PantallaPersonalizarColor() {
         super("Color", 78);
-        Tarjeta panel = new Tarjeta(284, 460, Estilo.BLANCO_PANEL, 0);
+        Tarjeta panel = new Tarjeta(284, 460, Estilo.BLANCO_PANEL, 18)
+                .conBorde(Estilo.DORADO, false).conBrillo(Estilo.DORADO_OSCURO);
         panel.agregar(new Etiqueta("Escoge un color", Etiqueta.Tipo.TEXTO, 29, Color.BLACK), 0, 25, 284, 42);
         int[] xs = {48, 142, 235};
         int[] ys = {110, 202, 286, 380};
@@ -28,7 +29,7 @@ public class PantallaPersonalizarColor extends PantallaPersonalizacion {
             circulos[i] = new CirculoColor(Estilo.PALETA_JUGADOR[i]);
             panel.agregar(circulos[i], xs[i % 3] - 36, ys[i / 3] - 36, 73, 73);
         }
-        agregar(panel, 544, 141, 284, 460);
+        agregar(panel, 561, 141, 284, 460);
     }
 
     /** Los 12 colores, de izquierda a derecha y de arriba abajo (ver Estilo.PALETA_JUGADOR). */
