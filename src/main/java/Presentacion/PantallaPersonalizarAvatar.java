@@ -12,9 +12,9 @@ public class PantallaPersonalizarAvatar extends PantallaPersonalizacion {
 
     private static final long serialVersionUID = 1L;
 
-    private static final int[] CENTROS_X = {356, 588, 818, 1013};
-    private static final int[] CENTROS_Y = {174, 358, 545};
-    private static final int DIAMETRO = 130;
+    private static final int[] CENTROS_X = {358, 588, 818, 1048};
+    private static final int[] CENTROS_Y = {184, 367, 550};
+    private static final int DIAMETRO = 122;
 
     private final Avatar[] avatares = new Avatar[Avatar.TOTAL];
 

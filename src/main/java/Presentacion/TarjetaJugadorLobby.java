@@ -26,35 +26,40 @@ public class TarjetaJugadorLobby extends Tarjeta {
     private static final long serialVersionUID = 1L;
 
     private final Avatar avatar = new Avatar(0);
-    private final Etiqueta numero = new Etiqueta("", Etiqueta.Tipo.NEGRITA, 7.5f, Estilo.ROSA, SwingConstants.LEFT);
-    private final PillTexto nombre = new PillTexto("", 10, true, false, 4).conLapiz();
+    private final Etiqueta numero = new Etiqueta("", Etiqueta.Tipo.NEGRITA, 8.5f, Estilo.TEXTO_OSCURO, SwingConstants.LEFT);
+    private final PillTexto nombre = new PillTexto("", 10, true, false, 4);
     private final EtiquetaListo listo = new EtiquetaListo();
     private final JComponent iconoEspera = new CirculoAgregar();
-    private final Etiqueta textoEspera = new Etiqueta("Esperando jugador...", Etiqueta.Tipo.TEXTO, 10, new Color(0x5A, 0x3C, 0x48));
+    private final Etiqueta textoEspera = new Etiqueta("Esperando jugador...",
+            Etiqueta.Tipo.TEXTO, 10.5f, Estilo.CREMA);
 
     public TarjetaJugadorLobby() {
         super(396, 130, Estilo.TAN, 16);
         avatar.setAnillo(Estilo.ROSA);
-        agregar(avatar, 14, 15, 36, 36);
-        agregar(numero, 60, 15, 120, 10);
-        agregar(nombre, 59, 27, 322, 21);
-        agregar(listo, 330, 57, 50, 16);
+        agregar(avatar, 22, 38, 48, 48);
+        agregar(numero, 82, 38, 185, 13);
+        agregar(nombre, 81, 54, 242, 25);
+        agregar(listo, 328, 58, 54, 18);
         agregar(iconoEspera, 180, 37, 35, 35);
-        agregar(textoEspera, 0, 78, 396, 18);
+        agregar(textoEspera, 0, 78, 396, 20);
         setEsperando();
     }
 
     /** Muestra al jugador en este lugar. */
     public void setJugador(int numeroJugador, String nombreJugador, int indiceAvatar, boolean estaListo) {
         avatar.setIndice(indiceAvatar);
+        avatar.setResaltado(estaListo);
         numero.setText("JUGADOR " + numeroJugador);
         nombre.setTexto(nombreJugador);
         listo.setVisible(estaListo);
         mostrarOcupado(true);
+        Color acento = estaListo ? Estilo.VERDE_LISTO : Estilo.DORADO;
+        conBorde(acento, false).conBrillo(acento);
     }
 
     /** Deja el lugar libre ("Esperando jugador..."). */
     public void setEsperando() {
+        avatar.setResaltado(false);
         listo.setVisible(false);
         mostrarOcupado(false);
     }
@@ -67,7 +72,7 @@ public class TarjetaJugadorLobby extends Tarjeta {
         textoEspera.setVisible(!ocupado);
         setFondo(ocupado ? Estilo.TAN : Estilo.TAN_OSCURO);
         if (ocupado) {
-            conBorde(new Color(0xD9, 0x5C, 0xE0), false).conBrillo(new Color(0xD9, 0x5C, 0xE0));
+            conBorde(Estilo.DORADO, false).conBrillo(Estilo.DORADO);
         } else {
             conBorde(new Color(0x6A, 0x44, 0x30), true).conBrillo(null);
         }

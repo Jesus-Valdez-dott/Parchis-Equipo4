@@ -46,8 +46,32 @@ public class PantallaUnirsePartida extends PanelDiseno {
     private final Boton atras = new Boton("Atras", Estilo.ROJO_PURO, new Color(0x30, 0x00, 0x00), 4, 10, false);
     private final Boton conectarPorIp = new Boton("Conectar por IP", Estilo.VERDE, Color.BLACK, 4, 10, false);
     private final List<TarjetaPartida> tarjetas = new ArrayList<>();
+    private final Etiqueta subtituloSala = new Etiqueta("Sala privada  ·  Conexión directa por TCP",
+            Etiqueta.Tipo.TEXTO, 15, new Color(0xD5, 0xC8, 0xDE));
+    private final Etiqueta tituloRapido = new Etiqueta("Un paso rápido para entrar a la partida",
+            Etiqueta.Tipo.NEGRITA, 25, Color.WHITE);
+    private final Etiqueta descripcionRapida = new Etiqueta(
+            "Pide al anfitrión la dirección de su equipo y el puerto de la sala.",
+            Etiqueta.Tipo.TEXTO, 15, new Color(0xD5, 0xC8, 0xDE));
+    private final Etiqueta[] titulosPasos = {
+        new Etiqueta("01  /  IP DEL ANFITRIÓN", Etiqueta.Tipo.NEGRITA, 14, Estilo.DORADO_CLARO),
+        new Etiqueta("02  /  PUERTO", Etiqueta.Tipo.NEGRITA, 14, Estilo.DORADO_CLARO),
+        new Etiqueta("03  /  VALIDACIÓN", Etiqueta.Tipo.NEGRITA, 14, Estilo.DORADO_CLARO)
+    };
+    private final Etiqueta[] detallesPasos = {
+        new Etiqueta("<html>Ejemplo: <b>192.168.1.20</b><br>En esta PC: <b>localhost</b></html>",
+                Etiqueta.Tipo.TEXTO, 13, new Color(0xE2, 0xD8, 0xE8)),
+        new Etiqueta("<html>Puerto de la sala<br>Predeterminado: <b>5000</b></html>",
+                Etiqueta.Tipo.TEXTO, 13, new Color(0xE2, 0xD8, 0xE8)),
+        new Etiqueta("<html>El anfitrión verifica<br>espacio y disponibilidad.</html>",
+                Etiqueta.Tipo.TEXTO, 13, new Color(0xE2, 0xD8, 0xE8))
+    };
+    private final Etiqueta notaDisponibilidad = new Etiqueta(
+            "Hasta 4 jugadores  ·  Necesitas la IP y el puerto del anfitrión",
+            Etiqueta.Tipo.TEXTO, 12, new Color(0xB9, 0xA9, 0xC2));
     private final Etiqueta estadoConexion = new Etiqueta(
             "LISTO PARA CONECTAR", Etiqueta.Tipo.NEGRITA, 12, Estilo.TEXTO_GRIS);
+    private boolean mostrandoSalas;
     private ControladorUnirsePartida controlador;
     private ModeloUnirsePartida modelo;
 
@@ -55,30 +79,18 @@ public class PantallaUnirsePartida extends PanelDiseno {
         agregar(new TituloDorado("Unirse a partida", 66), 300, 35, 600, 88);
         agregar(new Etiqueta("CONECTA CON TU ANFITRIÓN",
                 Etiqueta.Tipo.NEGRITA, 12, Estilo.ROSA), 300, 119, 600, 24);
-        agregar(new Etiqueta("Sala privada  ·  Conexión directa por TCP",
-                Etiqueta.Tipo.TEXTO, 15, new Color(0xD5, 0xC8, 0xDE)), 300, 144, 600, 25);
+        agregar(subtituloSala, 300, 144, 600, 25);
 
-        agregar(new Etiqueta("Un paso rápido para entrar a la partida",
-                Etiqueta.Tipo.NEGRITA, 25, Color.WHITE), 240, 198, 720, 42);
-        agregar(new Etiqueta("Pide al anfitrión la dirección de su equipo y el puerto de la sala.",
-                Etiqueta.Tipo.TEXTO, 15, new Color(0xD5, 0xC8, 0xDE)), 240, 243, 720, 28);
-
-        agregar(new Etiqueta("01  /  IP DEL ANFITRIÓN",
-                Etiqueta.Tipo.NEGRITA, 14, Estilo.DORADO_CLARO), 230, 322, 236, 30);
-        agregar(new Etiqueta("<html>Ejemplo: <b>192.168.1.20</b><br>En esta PC: <b>localhost</b></html>",
-                Etiqueta.Tipo.TEXTO, 13, new Color(0xE2, 0xD8, 0xE8)), 230, 356, 236, 56);
-        agregar(new Etiqueta("02  /  PUERTO",
-                Etiqueta.Tipo.NEGRITA, 14, Estilo.DORADO_CLARO), 482, 322, 236, 30);
-        agregar(new Etiqueta("<html>Puerto de la sala<br>Predeterminado: <b>5000</b></html>",
-                Etiqueta.Tipo.TEXTO, 13, new Color(0xE2, 0xD8, 0xE8)), 482, 356, 236, 56);
-        agregar(new Etiqueta("03  /  VALIDACIÓN",
-                Etiqueta.Tipo.NEGRITA, 14, Estilo.DORADO_CLARO), 734, 322, 236, 30);
-        agregar(new Etiqueta("<html>El anfitrión verifica<br>espacio y disponibilidad.</html>",
-                Etiqueta.Tipo.TEXTO, 13, new Color(0xE2, 0xD8, 0xE8)), 734, 356, 236, 56);
+        agregar(tituloRapido, 240, 198, 720, 42);
+        agregar(descripcionRapida, 240, 243, 720, 28);
+        for (int i = 0; i < 3; i++) {
+            int x = 230 + i * 252;
+            agregar(titulosPasos[i], x, 322, 236, 30);
+            agregar(detallesPasos[i], x, 356, 236, 56);
+        }
 
         agregar(estadoConexion, 422, 464, 356, 28);
-        agregar(new Etiqueta("Hasta 4 jugadores  ·  Necesitas la IP y el puerto del anfitrión",
-                Etiqueta.Tipo.TEXTO, 12, new Color(0xB9, 0xA9, 0xC2)), 230, 492, 740, 24);
+        agregar(notaDisponibilidad, 230, 492, 740, 24);
         agregar(atras, 390, 566, 170, 52);
         agregar(conectarPorIp, 580, 566, 230, 52);
         conectarPorIp.setBrillo(Estilo.VERDE_LISTO);
@@ -103,6 +115,15 @@ public class PantallaUnirsePartida extends PanelDiseno {
             int y = 116 + (i % 3) * 21;
             g.setColor(new Color(0xFF, 0xE0, 0x7A, 42));
             g.fillOval(x, y, i % 3 == 0 ? 4 : 2, i % 3 == 0 ? 4 : 2);
+        }
+
+        if (mostrandoSalas) {
+            g.setColor(new Color(0x0D, 0x05, 0x19, 170));
+            g.fill(new RoundRectangle2D.Double(310, 166, 580, 426, 28, 28));
+            g.setColor(new Color(0xDE, 0xA5, 0x53, 90));
+            g.setStroke(new BasicStroke(1.3f));
+            g.draw(new RoundRectangle2D.Double(310.5, 166.5, 579, 425, 28, 28));
+            return;
         }
 
         g.setColor(new Color(0x0D, 0x05, 0x19, 170));
@@ -134,9 +155,13 @@ public class PantallaUnirsePartida extends PanelDiseno {
         if (tarjetas.size() >= MAX_TARJETAS) {
             return null;
         }
+        if (!mostrandoSalas) {
+            mostrandoSalas = true;
+            actualizarModoLista(true);
+        }
         TarjetaPartida t = new TarjetaPartida();
         t.setDatos(nombreAnfitrion, jugadoresUnidos, maxJugadores, numFichas, numeroSalida, casillasSeguras);
-        agregar(t, 340, 165 + tarjetas.size() * 176, 519, 161);
+        agregar(t, 340, 166 + tarjetas.size() * 140, 519, 130);
         tarjetas.add(t);
         revalidate();
         repaint();
@@ -148,8 +173,30 @@ public class PantallaUnirsePartida extends PanelDiseno {
             remove(t);
         }
         tarjetas.clear();
+        mostrandoSalas = false;
+        actualizarModoLista(false);
         revalidate();
         repaint();
+    }
+
+    private void actualizarModoLista(boolean listaVisible) {
+        subtituloSala.setVisible(!listaVisible);
+        tituloRapido.setVisible(!listaVisible);
+        descripcionRapida.setVisible(!listaVisible);
+        notaDisponibilidad.setVisible(!listaVisible);
+        for (int i = 0; i < 3; i++) {
+            titulosPasos[i].setVisible(!listaVisible);
+            detallesPasos[i].setVisible(!listaVisible);
+        }
+        if (listaVisible) {
+            mover(estadoConexion, 422, 145, 356, 20);
+            mover(atras, 390, 603, 170, 52);
+            mover(conectarPorIp, 580, 603, 230, 52);
+        } else {
+            mover(estadoConexion, 422, 464, 356, 28);
+            mover(atras, 390, 566, 170, 52);
+            mover(conectarPorIp, 580, 566, 230, 52);
+        }
     }
 
     public List<TarjetaPartida> getTarjetas() { return tarjetas; }

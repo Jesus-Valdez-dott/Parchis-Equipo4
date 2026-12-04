@@ -8,7 +8,12 @@ import Presentacion.componentes.Notificacion;
 import Presentacion.componentes.PanelDiseno;
 import Presentacion.componentes.TituloDorado;
 import Presentacion.estilo.Estilo;
+import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.GradientPaint;
+import java.awt.Graphics2D;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JButton;
@@ -35,7 +40,7 @@ public class PantallaLobby extends PanelDiseno implements ObservadorModelo {
 
     private static final long serialVersionUID = 1L;
 
-    private static final int[][] LUGARES = {{205, 224}, {630, 224}, {205, 371}, {630, 371}};
+    private static final int[][] LUGARES = {{190, 220}, {614, 220}, {190, 366}, {614, 366}};
     private static final String MENSAJE_MINIMO = "Mínimo 2 jugadores para iniciar la partida";
     private static final int DURACION_AVISO_MS = 3000;
 
@@ -45,11 +50,11 @@ public class PantallaLobby extends PanelDiseno implements ObservadorModelo {
     private final Boton volver = new Boton("← Volver", Estilo.TAN, Color.WHITE, 5, 10.5f, false);
     private final TarjetaJugadorLobby[] lugares = new TarjetaJugadorLobby[4];
     private final Etiqueta jugadores = new Etiqueta("Jugadores 1 / 4",
-            Etiqueta.Tipo.NEGRITA, 15, Color.WHITE, SwingConstants.LEFT);
+            Etiqueta.Tipo.NEGRITA, 15, Color.WHITE, SwingConstants.CENTER);
     private final Notificacion notificacion = new Notificacion();
     private Timer temporizadorAviso;
     private final Etiqueta mensajeInferior = new Etiqueta(MENSAJE_MINIMO,
-            Etiqueta.Tipo.TEXTO, 9, Estilo.TEXTO_GRIS);
+            Etiqueta.Tipo.TEXTO, 12, new Color(0xD5, 0xC8, 0xDE));
     private final Boton iniciarPartida = new Boton("INICIAR PARTIDA", Estilo.VERDE, Color.BLACK, 8, 11, true);
 
     /**
@@ -79,16 +84,47 @@ public class PantallaLobby extends PanelDiseno implements ObservadorModelo {
     private void inicializarComponentes() {
         agregar(volver, 58, 31, 72, 24);
         agregar(new TituloDorado("Sala de espera", 72), 330, 15, 540, 125);
-        agregar(new Icono(Icono.Tipo.USUARIOS, new Color(0xD9, 0x5C, 0xE0)), 188, 182, 16, 14);
-        agregar(jugadores, 206, 179, 200, 20);
+        agregar(new Icono(Icono.Tipo.USUARIOS, Estilo.DORADO_CLARO), 478, 180, 18, 18);
+        agregar(jugadores, 501, 178, 200, 22);
         for (int i = 0; i < 4; i++) {
             lugares[i] = agregar(new TarjetaJugadorLobby(), LUGARES[i][0], LUGARES[i][1], 396, 130);
         }
-        agregar(notificacion, 15, 545, 223, 86);
+        agregar(notificacion, 32, 545, 223, 86);
         notificacion.setVisible(false);
-        agregar(mensajeInferior, 393, 600, 414, 18);
+        agregar(mensajeInferior, 300, 555, 600, 22);
         iniciarPartida.setBrillo(Estilo.VERDE);
-        agregar(iniciarPartida, 1046, 610, 133, 31);
+        agregar(iniciarPartida, 520, 590, 160, 38);
+    }
+
+    @Override
+    protected void pintarFondo(Graphics2D g) {
+        g.setPaint(new GradientPaint(0, 0, new Color(0x37, 0x0D, 0x48),
+                1200, 675, Estilo.FONDO));
+        g.fillRect(0, 0, 1200, 675);
+
+        g.setColor(new Color(0xFF, 0xE0, 0x7A, 22));
+        g.setStroke(new BasicStroke(1.5f));
+        g.drawOval(-180, -150, 400, 400);
+        g.drawOval(-135, -105, 310, 310);
+        g.drawOval(1010, 420, 390, 390);
+        g.drawOval(1050, 460, 310, 310);
+        for (int i = 0; i < 18; i++) {
+            double x = 85 + (i * 97) % 1030;
+            double y = 76 + (i * 53) % 545;
+            g.setColor(new Color(0xFF, 0xE0, 0x7A, 30));
+            g.fill(new Ellipse2D.Double(x, y, 2.5, 2.5));
+        }
+
+        g.setColor(new Color(0x0D, 0x05, 0x19, 170));
+        g.fill(new RoundRectangle2D.Double(152, 145, 896, 378, 34, 34));
+        g.setColor(new Color(0xDE, 0xA5, 0x53, 95));
+        g.setStroke(new BasicStroke(1.4f));
+        g.draw(new RoundRectangle2D.Double(152.5, 145.5, 895, 377, 34, 34));
+
+        g.setColor(new Color(0x0D, 0x05, 0x19, 150));
+        g.fill(new RoundRectangle2D.Double(280, 540, 640, 92, 26, 26));
+        g.setColor(new Color(0xDE, 0xA5, 0x53, 72));
+        g.draw(new RoundRectangle2D.Double(280.5, 540.5, 639, 91, 26, 26));
     }
 
     // ==========================================
