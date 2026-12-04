@@ -41,7 +41,7 @@ public class PantallaLobby extends PanelDiseno implements ObservadorModelo {
 
     private static final int[][] LUGARES = {{190, 220}, {614, 220}, {190, 366}, {614, 366}};
     private static final String MENSAJE_MINIMO = "Mínimo 2 jugadores para iniciar la partida";
-    private static final int DURACION_AVISO_MS = 3000;
+    private static final int DURACION_AVISO_MS = 1500;
 
     private final ControladorJuego controlador;   // null en la vista previa sin lógica
     private final ModeloPresentacion modelo;      // null en la vista previa sin lógica
@@ -246,7 +246,7 @@ public class PantallaLobby extends PanelDiseno implements ObservadorModelo {
         if (temporizadorAviso != null) {
             temporizadorAviso.stop();
         }
-        temporizadorAviso = new Timer(5000, e -> {
+        temporizadorAviso = new Timer(2500, e -> {
             notificacion.setVisible(false);
             temporizadorAviso = null;
         });
