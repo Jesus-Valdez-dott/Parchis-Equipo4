@@ -13,7 +13,6 @@ import java.awt.Color;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.geom.Ellipse2D;
-import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JButton;
@@ -42,7 +41,7 @@ public class PantallaLobby extends PanelDiseno implements ObservadorModelo {
 
     private static final int[][] LUGARES = {{190, 220}, {614, 220}, {190, 366}, {614, 366}};
     private static final String MENSAJE_MINIMO = "Mínimo 2 jugadores para iniciar la partida";
-    private static final int DURACION_AVISO_MS = 3000;
+    private static final int DURACION_AVISO_MS = 1500;
 
     private final ControladorJuego controlador;   // null en la vista previa sin lógica
     private final ModeloPresentacion modelo;      // null en la vista previa sin lógica
@@ -115,16 +114,6 @@ public class PantallaLobby extends PanelDiseno implements ObservadorModelo {
             g.fill(new Ellipse2D.Double(x, y, 2.5, 2.5));
         }
 
-        g.setColor(new Color(0x0D, 0x05, 0x19, 170));
-        g.fill(new RoundRectangle2D.Double(152, 145, 896, 378, 34, 34));
-        g.setColor(new Color(0xDE, 0xA5, 0x53, 95));
-        g.setStroke(new BasicStroke(1.4f));
-        g.draw(new RoundRectangle2D.Double(152.5, 145.5, 895, 377, 34, 34));
-
-        g.setColor(new Color(0x0D, 0x05, 0x19, 150));
-        g.fill(new RoundRectangle2D.Double(280, 540, 640, 92, 26, 26));
-        g.setColor(new Color(0xDE, 0xA5, 0x53, 72));
-        g.draw(new RoundRectangle2D.Double(280.5, 540.5, 639, 91, 26, 26));
     }
 
     // ==========================================
@@ -257,7 +246,7 @@ public class PantallaLobby extends PanelDiseno implements ObservadorModelo {
         if (temporizadorAviso != null) {
             temporizadorAviso.stop();
         }
-        temporizadorAviso = new Timer(5000, e -> {
+        temporizadorAviso = new Timer(2500, e -> {
             notificacion.setVisible(false);
             temporizadorAviso = null;
         });

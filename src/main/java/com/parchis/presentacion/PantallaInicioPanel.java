@@ -25,7 +25,6 @@ import java.awt.event.MouseEvent;
 import java.awt.font.TextLayout;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
-import java.awt.geom.RoundRectangle2D;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -165,17 +164,6 @@ public class PantallaInicioPanel extends PanelFondo {
 
         int w = getWidth();
         int h = getHeight();
-
-        double panelX = w * 0.13;
-        double panelY = h * 0.06;
-        double panelW = w * 0.74;
-        double panelH = h * 0.875;
-        g.setColor(new Color(0x0D, 0x05, 0x19, 86));
-        g.fill(new RoundRectangle2D.Double(panelX, panelY, panelW, panelH, 38, 38));
-        g.setColor(new Color(Tema.DORADO.getRed(), Tema.DORADO.getGreen(), Tema.DORADO.getBlue(), 42));
-        g.setStroke(new BasicStroke(1.2f));
-        g.draw(new RoundRectangle2D.Double(panelX + 1, panelY + 1,
-                panelW - 2, panelH - 2, 38, 38));
 
         // 4 fichas grandes difuminadas en los bordes con parallax sutil
         dibujarFichaDecorativa(g, 80 + parallaxX * 0.7, h * 0.25 + parallaxY * 0.7, 92, -0.25, Tema.ROJO);
