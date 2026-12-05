@@ -334,7 +334,9 @@ public class Juego {
         return ids;
     }
 
+    /** Configura el número de dado para salir y mueve las salidas del tablero a esa casilla. */
     public void setNumeroSalida(int numeroSalida) {
+        tablero.configurarNumeroSalida(numeroSalida);
         this.numeroSalida = numeroSalida;
     }
 

@@ -56,7 +56,11 @@ public class PanelTablero extends JPanel {
     /** Casilla central exterior de cada brazo (casilla de entrada al pasillo). */
     private static final int[] CASILLA_ENTRADA = {34, 17, 68, 51};
     private static final int[] POSICIONES_SEGURAS_ALA = {5, 12, 17, 1, 8};
-    private static final Map<Integer, String> SALIDAS = Map.of(39, "ROJO", 22, "AZUL", 5, "AMARILLO", 56, "VERDE");
+    private static final Map<Integer, String> SALIDAS_POR_DEFECTO =
+            Map.of(39, "ROJO", 22, "AZUL", 5, "AMARILLO", 56, "VERDE");
+    private static final Color DORADO = new Color(0xE0, 0xA8, 0x2E);
+    private static final Color DORADO_CLARO = new Color(0xFF, 0xF3, 0xC9);
+    private static final Color TINTA = new Color(0x42, 0x2F, 0x33);
 
     // Datos a pintar (los pone la PantallaPartida)
     private Map<String, Integer> posiciones = new LinkedHashMap<>();
@@ -68,6 +72,12 @@ public class PanelTablero extends JPanel {
     private Map<String, Color> paleta = new HashMap<>();
     
     private int casillasSegurasPorAla = 3;
+    /** Número del dado para salir; se pinta en la casilla de salida de cada color. */
+    private int numeroSalida = 5;
+    /** Casillas seguras que manda el Dominio (vacío = cálculo por defecto). */
+    private java.util.Set<Integer> casillasSeguras = java.util.Collections.emptySet();
+    /** Casilla de salida -> color. */
+    private Map<Integer, String> salidas = SALIDAS_POR_DEFECTO;
     private long inicioAnimacion;
     private Timer temporizadorAnimacion;
 
@@ -96,6 +106,29 @@ public class PanelTablero extends JPanel {
 
     public void mostrar(Map<String, Integer> posiciones, Map<String, String> coloresJugadores,
             List<String> fichasSeleccionables, int casillasSegurasPorAla) {
+        mostrar(posiciones, coloresJugadores, fichasSeleccionables, casillasSegurasPorAla, 5, null, null);
+    }
+
+    /**
+     * @param numeroSalida      número del dado para sacar ficha (se dibuja en cada salida)
+     * @param casillasSeguras   casillas seguras calculadas por el Dominio
+     * @param casillasSalida    color -> casilla de salida (cambia con el número de salida)
+     */
+    public void mostrar(Map<String, Integer> posiciones, Map<String, String> coloresJugadores,
+            List<String> fichasSeleccionables, int casillasSegurasPorAla, int numeroSalida,
+            List<Integer> casillasSeguras, Map<String, Integer> casillasSalida) {
+        this.numeroSalida = numeroSalida;
+        this.casillasSeguras = casillasSeguras != null
+                ? new java.util.HashSet<>(casillasSeguras) : java.util.Collections.emptySet();
+        if (casillasSalida != null && !casillasSalida.isEmpty()) {
+            Map<Integer, String> nuevas = new HashMap<>();
+            for (Map.Entry<String, Integer> e : casillasSalida.entrySet()) {
+                nuevas.put(e.getValue(), e.getKey());
+            }
+            this.salidas = nuevas;
+        } else {
+            this.salidas = SALIDAS_POR_DEFECTO;
+        }
         Map<String, Integer> nuevasPosiciones = posiciones != null
                 ? new LinkedHashMap<>(posiciones) : new LinkedHashMap<>();
         boolean hayMovimiento = false;
@@ -350,27 +383,47 @@ public class PanelTablero extends JPanel {
             g.draw(blanco);
 
             // Lugares vacíos (las fichas en base se dibujan encima)
-            for (int n = 0; n < 4; n++) {
+            int lugares = lugaresEnBase();
+            for (int n = 0; n < lugares; n++) {
                 Point2D p = lugarEnBase(c, n);
-                double r = u * 0.48;
+                double r = radioEnBase();
                 g.setColor(Color.BLACK);
                 g.fill(new Ellipse2D.Double(p.getX() - r, p.getY() - r, 2 * r, 2 * r));
             }
         }
     }
 
-    /** Centro del lugar n (0..3) dentro del cuadro blanco de la esquina. */
+    /** Centro del lugar n dentro del cuadro blanco de la esquina (2x2 hasta 4 fichas, 3x2 con 5 o 6). */
     private Point2D lugarEnBase(Point2D centro, int n) {
+        if (lugaresEnBase() > 4) {
+            double dx = 1.35 * u, dy = 1.0 * u;
+            int col = n % 3, fila = n / 3;
+            return new Point2D.Double(centro.getX() + (col - 1) * dx, centro.getY() + (fila == 0 ? -dy : dy));
+        }
         double d = 1.1 * u;
         return new Point2D.Double(centro.getX() + ((n % 2 == 0) ? -d : d), centro.getY() + ((n < 2) ? -d : d));
+    }
+
+    /** Lugares por base: 4, o 6 si la partida se configuró con 5 o 6 fichas. */
+    private int lugaresEnBase() {
+        int max = 4;
+        for (String id : posiciones.keySet()) {
+            max = Math.max(max, numeroFicha(id));
+        }
+        return max > 4 ? 6 : 4;
+    }
+
+    private double radioEnBase() {
+        return u * (lugaresEnBase() > 4 ? 0.42 : 0.48);
     }
 
     private void dibujarCasillas(Graphics2D g) {
         g.setFont(getFont().deriveFont(Font.PLAIN, (float) (u * 0.42)));
         for (int n = 1; n <= 68; n++) {
             Shape s = casilla(n);
-            String salida = SALIDAS.get(n);
-            g.setColor(salida != null ? colorDe(salida) : Color.WHITE);
+            String salida = salidas.get(n);
+            boolean segura = esCasillaSegura(n);
+            g.setColor(salida != null ? colorDe(salida) : segura ? DORADO_CLARO : Color.WHITE);
             g.fill(s);
             g.setColor(Color.BLACK);
             g.setStroke(new BasicStroke(1f));
@@ -378,14 +431,10 @@ public class PanelTablero extends JPanel {
 
             Rectangle2D b = s.getBounds2D();
             double cx = b.getCenterX(), cy = b.getCenterY();
-            if (esCasillaSegura(n)) {
-                // Seguro: puntito gris; salida: puntito blanco con borde
-                double r = u * (salida != null ? 0.2 : 0.15);
-                Ellipse2D circ = new Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r);
-                g.setColor(salida != null ? Color.WHITE : new Color(0x88, 0x88, 0x88));
-                g.fill(circ);
-                g.setColor(new Color(0x55, 0x55, 0x55));
-                g.draw(circ);
+            if (salida != null) {
+                dibujarMarcaSalida(g, s, cx, cy, salida);
+            } else if (segura) {
+                dibujarMarcaSegura(g, s, cx, cy);
             }
 
             if (!MOSTRAR_NUMEROS) {
@@ -405,7 +454,87 @@ public class PanelTablero extends JPanel {
         }
     }
 
+    /** Seguro: marco dorado interior y una estrella dorada dentro de un círculo. */
+    private void dibujarMarcaSegura(Graphics2D g, Shape s, double cx, double cy) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.clip(s);
+        g2.setColor(DORADO);
+        g2.setStroke(new BasicStroke((float) Math.max(1.5, u * 0.09)));
+        g2.draw(s);
+        g2.dispose();
+
+        double r = u * 0.36;
+        g.setColor(Color.WHITE);
+        g.fill(new Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r));
+        g.setColor(DORADO);
+        g.setStroke(new BasicStroke((float) Math.max(1.2, u * 0.06)));
+        g.draw(new Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r));
+        Shape estrella = estrella(cx, cy, r * 0.78, r * 0.34);
+        g.fill(estrella);
+        g.setColor(TINTA);
+        g.setStroke(new BasicStroke(0.8f));
+        g.draw(estrella);
+    }
+
+    /** Salida: círculo blanco con el número del dado que se necesita para salir. */
+    private void dibujarMarcaSalida(Graphics2D g, Shape s, double cx, double cy, String color) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.clip(s);
+        g2.setColor(new Color(255, 255, 255, 150));
+        g2.setStroke(new BasicStroke((float) Math.max(1.5, u * 0.08)));
+        g2.draw(s);
+        g2.dispose();
+
+        double r = u * 0.42;
+        Ellipse2D circ = new Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r);
+        g.setColor(Color.WHITE);
+        g.fill(circ);
+        g.setColor(TINTA);
+        g.setStroke(new BasicStroke((float) Math.max(1.2, u * 0.06)));
+        g.draw(circ);
+        dibujarPuntosDado(g, cx, cy, r * 0.62, numeroSalida, colorDe(color).darker());
+    }
+
+    /** Dibuja los puntos de una cara del dado (1..6) dentro de un cuadrado de medio lado m. */
+    private void dibujarPuntosDado(Graphics2D g, double cx, double cy, double m, int valor, Color color) {
+        double[][] pos;
+        switch (valor) {
+            case 1: pos = new double[][]{{0, 0}}; break;
+            case 2: pos = new double[][]{{-1, -1}, {1, 1}}; break;
+            case 3: pos = new double[][]{{-1, -1}, {0, 0}, {1, 1}}; break;
+            case 4: pos = new double[][]{{-1, -1}, {1, -1}, {-1, 1}, {1, 1}}; break;
+            case 5: pos = new double[][]{{-1, -1}, {1, -1}, {0, 0}, {-1, 1}, {1, 1}}; break;
+            default: pos = new double[][]{{-1, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {1, 1}}; break;
+        }
+        double rp = m * 0.26;
+        double paso = m * 0.62;
+        g.setColor(color);
+        for (double[] p : pos) {
+            double x = cx + p[0] * paso, y = cy + p[1] * paso;
+            g.fill(new Ellipse2D.Double(x - rp, y - rp, 2 * rp, 2 * rp));
+        }
+    }
+
+    private static Shape estrella(double cx, double cy, double rExt, double rInt) {
+        Path2D p = new Path2D.Double();
+        for (int i = 0; i < 10; i++) {
+            double ang = -Math.PI / 2 + i * Math.PI / 5;
+            double r = (i % 2 == 0) ? rExt : rInt;
+            double x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r;
+            if (i == 0) {
+                p.moveTo(x, y);
+            } else {
+                p.lineTo(x, y);
+            }
+        }
+        p.closePath();
+        return p;
+    }
+
     private boolean esCasillaSegura(int casilla) {
+        if (!casillasSeguras.isEmpty()) {
+            return casillasSeguras.contains(casilla);
+        }
         int ala = (casilla - 1) / 17;
         int posicionEnAla = casilla - ala * 17;
         for (int i = 0; i < casillasSegurasPorAla; i++) {
@@ -466,7 +595,7 @@ public class PanelTablero extends JPanel {
                             (System.nanoTime() - inicioAnimacion) / 620_000_000.0);
                     p = puntoAnimado(id, color, posicionAnterior, posicion, i, grupo.size(), progreso);
                 }
-                double rf = posiciones.get(id) < 0 ? u * 0.48 : r;
+                double rf = posiciones.get(id) < 0 ? radioEnBase() : r;
                 Ellipse2D circ = new Ellipse2D.Double(p.getX() - rf, p.getY() - rf, 2 * rf, 2 * rf);
                 fichasDibujadas.put(id, circ);
 
@@ -566,7 +695,7 @@ public class PanelTablero extends JPanel {
             return null;
         }
         if (pos < 0) { // en base: su lugar dentro del cuadro blanco
-            return lugarEnBase(centroBase(color), Math.floorMod(numeroFicha(id) - 1, 4));
+            return lugarEnBase(centroBase(color), Math.floorMod(numeroFicha(id) - 1, lugaresEnBase()));
         }
         Shape s;
         if (pos <= 68) {

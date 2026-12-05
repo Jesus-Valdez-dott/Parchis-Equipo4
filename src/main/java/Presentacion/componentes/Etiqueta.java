@@ -30,7 +30,7 @@ public class Etiqueta extends JLabel implements Escalable {
         super("", alineacion);
         this.tipo = tipo;
         this.tamanoDiseno = tamanoDiseno;
-        setForeground(color);
+        setForeground(aTema(color));
         setText(texto);
         escalar(1);
     }
@@ -50,6 +50,18 @@ public class Etiqueta extends JLabel implements Escalable {
         Estilo.suavizar(g2);
         super.paintComponent(g2);
         g2.dispose();
+    }
+
+    /** Los textos negros del storyboard iban sobre tarjetas claras; ahora las tarjetas son oscuras. */
+    private static Color aTema(Color c) {
+        if (c == null) {
+            return null;
+        }
+        double lum = (0.299 * c.getRed() + 0.587 * c.getGreen() + 0.114 * c.getBlue()) / 255.0;
+        if (lum < 0.15) {
+            return Estilo.CREMA;
+        }
+        return lum < 0.32 ? Estilo.TEXTO_GRIS : c;
     }
 
     @Override

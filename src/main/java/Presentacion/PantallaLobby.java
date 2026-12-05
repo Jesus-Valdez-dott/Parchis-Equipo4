@@ -8,11 +8,8 @@ import Presentacion.componentes.Notificacion;
 import Presentacion.componentes.PanelDiseno;
 import Presentacion.componentes.TituloDorado;
 import Presentacion.estilo.Estilo;
-import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.GradientPaint;
 import java.awt.Graphics2D;
-import java.awt.geom.Ellipse2D;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JButton;
@@ -97,23 +94,7 @@ public class PantallaLobby extends PanelDiseno implements ObservadorModelo {
 
     @Override
     protected void pintarFondo(Graphics2D g) {
-        g.setPaint(new GradientPaint(0, 0, new Color(0x37, 0x0D, 0x48),
-                1200, 675, Estilo.FONDO));
-        g.fillRect(0, 0, 1200, 675);
-
-        g.setColor(new Color(0xFF, 0xE0, 0x7A, 22));
-        g.setStroke(new BasicStroke(1.5f));
-        g.drawOval(-180, -150, 400, 400);
-        g.drawOval(-135, -105, 310, 310);
-        g.drawOval(1010, 420, 390, 390);
-        g.drawOval(1050, 460, 310, 310);
-        for (int i = 0; i < 18; i++) {
-            double x = 85 + (i * 97) % 1030;
-            double y = 76 + (i * 53) % 545;
-            g.setColor(new Color(0xFF, 0xE0, 0x7A, 30));
-            g.fill(new Ellipse2D.Double(x, y, 2.5, 2.5));
-        }
-
+        // Fondo "Noche de Parchís": lo pinta PanelDiseno
     }
 
     // ==========================================

@@ -16,15 +16,27 @@ import java.util.Set;
  */
 public class Tablero {
 
-    /** Casillas seguras del perímetro, incluidas las cuatro salidas. */
+    /** Casillas seguras del perímetro con la configuración por defecto (dado 5, 3 por ala). */
     public static final Set<Integer> SEGURAS_POR_DEFECTO =
             Set.of(5, 12, 17, 22, 29, 34, 39, 46, 51, 56, 63, 68);
     private static final int CASILLAS_POR_ALA = 17;
-    private static final int[] POSICIONES_SEGURAS_ALA = {5, 12, 17, 1, 8};
+    public static final int MAX_SEGURAS_POR_ALA = 5;
+    /** Número de dado del reglamento original: con él la salida queda en la casilla 5 del ala. */
+    public static final int NUMERO_SALIDA_POR_DEFECTO = 5;
+    /**
+     * Posiciones dentro del ala (1..17) que se vuelven seguras después de la salida,
+     * en orden de preferencia. Se salta la que coincida con la salida.
+     */
+    private static final int[] CANDIDATAS_SEGURAS_ALA = {12, 17, 1, 8, 5, 15, 10, 3};
+    /** Primera casilla de cada ala menos 1: amarillo 1..17, azul 18..34, rojo 35..51, verde 52..68. */
+    private static final Map<ColorJugador, Integer> INICIO_ALA = Map.of(
+            ColorJugador.AMARILLO, 0, ColorJugador.AZUL, 17,
+            ColorJugador.ROJO, 34, ColorJugador.VERDE, 51);
 
     private final List<Casilla> casillas;
     private final Map<String, Ficha> fichas;
     private final int numCasillasSegurasPorAla;
+    private int numeroSalida;
     private Map<ColorJugador, Integer> casillasDeSalida;
 
     public Tablero() {
@@ -32,32 +44,99 @@ public class Tablero {
     }
 
     public Tablero(int numCasillasSegurasPorAla) {
-        if (numCasillasSegurasPorAla < 1 || numCasillasSegurasPorAla > POSICIONES_SEGURAS_ALA.length) {
+        this(numCasillasSegurasPorAla, NUMERO_SALIDA_POR_DEFECTO);
+    }
+
+    /**
+     * @param numeroSalida número del dado para sacar ficha (1..6). La ficha sale a la
+     *        casilla con ese número dentro del ala de su color (amarillo: casilla N,
+     *        azul: 17 + N, rojo: 34 + N, verde: 51 + N), y esa casilla es segura.
+     */
+    public Tablero(int numCasillasSegurasPorAla, int numeroSalida) {
+        if (numCasillasSegurasPorAla < 1 || numCasillasSegurasPorAla > MAX_SEGURAS_POR_ALA) {
             throw new IllegalArgumentException("Las casillas seguras por ala deben estar entre 1 y 5");
         }
         this.numCasillasSegurasPorAla = numCasillasSegurasPorAla;
         this.casillas = new ArrayList<>();
         this.fichas = new LinkedHashMap<>();
-        this.casillasDeSalida = new EnumMap<>(ColorJugador.class);
-        casillasDeSalida.put(ColorJugador.AMARILLO, 5);
-        casillasDeSalida.put(ColorJugador.AZUL, 22);
-        casillasDeSalida.put(ColorJugador.ROJO, 39);
-        casillasDeSalida.put(ColorJugador.VERDE, 56);
-        Set<Integer> seguras = calcularIndicesSeguros(numCasillasSegurasPorAla);
         for (int numero = 1; numero <= Ficha.CASILLAS_TABLERO; numero++) {
-            casillas.add(new Casilla(numero, seguras.contains(numero)));
+            casillas.add(new Casilla(numero, false));
+        }
+        configurarNumeroSalida(numeroSalida);
+    }
+
+    /**
+     * Mueve las casillas de salida al número del dado configurado y recalcula
+     * las casillas seguras (la salida siempre es la primera segura de cada ala).
+     * Las entradas a los pasillos (68, 17, 34 y 51) no cambian.
+     */
+    public final void configurarNumeroSalida(int numeroSalida) {
+        if (numeroSalida < 1 || numeroSalida > 6) {
+            throw new IllegalArgumentException("El número de salida debe estar entre 1 y 6");
+        }
+        for (Casilla c : casillas) {
+            if (!c.getFichasOcupantes().isEmpty()) {
+                throw new IllegalStateException("No se puede cambiar la salida con fichas en el tablero");
+            }
+        }
+        this.numeroSalida = numeroSalida;
+        this.casillasDeSalida = new EnumMap<>(ColorJugador.class);
+        for (Map.Entry<ColorJugador, Integer> ala : INICIO_ALA.entrySet()) {
+            casillasDeSalida.put(ala.getKey(), ala.getValue() + numeroSalida);
+        }
+        Set<Integer> seguras = calcularIndicesSeguros(numCasillasSegurasPorAla, numeroSalida);
+        for (Casilla c : casillas) {
+            c.setSegura(seguras.contains(c.getId()));
         }
     }
 
-    private static Set<Integer> calcularIndicesSeguros(int cantidadPorAla) {
-        java.util.HashSet<Integer> seguras = new java.util.HashSet<>();
+    static Set<Integer> calcularIndicesSeguros(int cantidadPorAla, int numeroSalida) {
+        List<Integer> posicionesAla = new ArrayList<>();
+        posicionesAla.add(numeroSalida);
+        for (int candidata : CANDIDATAS_SEGURAS_ALA) {
+            if (posicionesAla.size() >= cantidadPorAla) {
+                break;
+            }
+            if (!posicionesAla.contains(candidata)) {
+                posicionesAla.add(candidata);
+            }
+        }
+        java.util.TreeSet<Integer> seguras = new java.util.TreeSet<>();
         for (int ala = 0; ala < 4; ala++) {
             int base = ala * CASILLAS_POR_ALA;
-            for (int i = 0; i < cantidadPorAla; i++) {
-                seguras.add(base + POSICIONES_SEGURAS_ALA[i]);
+            for (int posicion : posicionesAla) {
+                seguras.add(base + posicion);
             }
         }
         return seguras;
+    }
+
+    /**
+     * Distancia recorrida con la que una ficha aparece en su salida. Las distancias
+     * se miden desde la casilla 5 del ala (salida del reglamento original), así la
+     * entrada al pasillo sigue en la distancia 63 y la meta en la 71 con cualquier dado.
+     */
+    public int getDistanciaSalida() {
+        return numeroSalida - NUMERO_SALIDA_POR_DEFECTO;
+    }
+
+    public int getNumeroSalida() {
+        return numeroSalida;
+    }
+
+    /** Casillas seguras del perímetro, de menor a mayor. */
+    public List<Integer> obtenerCasillasSeguras() {
+        List<Integer> seguras = new ArrayList<>();
+        for (Casilla c : casillas) {
+            if (c.isSegura()) {
+                seguras.add(c.getId());
+            }
+        }
+        return seguras;
+    }
+
+    public Map<ColorJugador, Integer> obtenerCasillasDeSalida() {
+        return new EnumMap<>(casillasDeSalida);
     }
 
     // ------------------------------------------------------------------
@@ -88,6 +167,7 @@ public class Tablero {
      * Convierte la distancia recorrida de una ficha en su posición:
      * 1..68 número de casilla, 69..75 casilla de su pasillo, 76 meta.
      * Ej. amarillo: distancia 0 -> casilla 5, distancia 63 -> casilla 68.
+     * Con dado de salida 3 la ficha aparece en la distancia -2 (casilla 3).
      */
     public int calcularCasilla(ColorJugador color, int distancia) {
         if (distancia >= Ficha.DISTANCIA_TOTAL_META) {
@@ -96,7 +176,8 @@ public class Tablero {
         if (distancia > Ficha.DISTANCIA_ENTRADA_PASILLO) {
             return Ficha.CASILLAS_TABLERO + (distancia - Ficha.DISTANCIA_ENTRADA_PASILLO);
         }
-        return ((obtenerCasillaSalida(color) - 1 + distancia) % Ficha.CASILLAS_TABLERO) + 1;
+        int referencia = obtenerCasillaSalida(color) - getDistanciaSalida();
+        return Math.floorMod(referencia - 1 + distancia, Ficha.CASILLAS_TABLERO) + 1;
     }
 
     public boolean esCasillaSegura(int idCasilla) {
@@ -163,7 +244,7 @@ public class Tablero {
     public void sacarFicha(String idFicha) {
         Ficha ficha = fichas.get(idFicha);
         int salida = obtenerCasillaSalida(ficha.getColor());
-        ficha.activar(salida);
+        ficha.activar(salida, getDistanciaSalida());
         casilla(salida).agregarFicha(ficha);
     }
 

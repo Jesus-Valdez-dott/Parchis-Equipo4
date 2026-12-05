@@ -6,6 +6,7 @@ import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Shape;
 import java.awt.event.HierarchyEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.RoundRectangle2D;
@@ -14,7 +15,8 @@ import javax.swing.Timer;
 
 /**
  * Vista previa en vivo del tablero de Parchís dibujada con Graphics2D.
- * Refleja fichas por casa (3..6), casillas seguras doradas por ala (1..5) y dado de salida (1..6).
+ * Refleja fichas por casa (3..6), casillas seguras doradas por ala (1..5) y dado de salida (1..6):
+ * la salida de cada color se mueve a la casilla N de su ala, igual que en la partida.
  */
 public class VistaPreviaTablero extends JPanel {
 
@@ -97,65 +99,163 @@ public class VistaPreviaTablero extends JPanel {
         g.dispose();
     }
 
+    // ==================================================================
+    // Mini tablero con la misma geometría que el tablero de la partida:
+    // 21 unidades, brazos de 3 columnas x 8 filas, casillas 1..68.
+    // ==================================================================
+
+    private static final int UNIDADES = 21;
+    /** Brazos: 0 arriba (rojo), 1 derecha (azul), 2 abajo (amarillo), 3 izquierda (verde). */
+    private static final Color[] COLOR_BRAZO = {Tema.ROJO, Tema.AZUL, Tema.AMARILLO, Tema.VERDE};
+    /** Casilla central exterior de cada brazo (entrada al pasillo de ese color). */
+    private static final int[] CASILLA_ENTRADA = {34, 17, 68, 51};
+    /** Inicio de ala (casilla - 1) de cada brazo: rojo 35..51, azul 18..34, amarillo 1..17, verde 52..68. */
+    private static final int[] INICIO_ALA = {34, 17, 0, 51};
+    /** Misma regla que el Dominio: la salida es la primera segura y luego estas posiciones del ala. */
+    private static final int[] CANDIDATAS_SEGURAS_ALA = {12, 17, 1, 8, 5, 15, 10, 3};
+
+    private double u;
+    private double ox;
+    private double oy;
+
     private void dibujarTablero(Graphics2D g, int x, int y, int s) {
-        // Fondo del tablero
         g.setColor(new Color(0x19, 0x08, 0x1F));
         g.fill(new RoundRectangle2D.Double(x, y, s, s, 16, 16));
         g.setColor(Tema.DORADO_OSC);
         g.setStroke(new BasicStroke(1.8f));
         g.draw(new RoundRectangle2D.Double(x, y, s, s, 16, 16));
 
-        double celda = s / 11.0;
-        double casa = celda * 4.0;
+        double margen = s * 0.035;
+        u = (s - 2 * margen) / UNIDADES;
+        ox = x + margen;
+        oy = y + margen;
 
-        // 4 casas de colores en las esquinas
-        dibujarCasa(g, x, y, casa, Tema.ROJO);
-        dibujarCasa(g, x + s - casa, y, casa, Tema.AZUL);
-        dibujarCasa(g, x, y + s - casa, casa, Tema.VERDE);
-        dibujarCasa(g, x + s - casa, y + s - casa, casa, Tema.AMARILLO);
+        // Casas de las esquinas
+        dibujarCasa(g, ox, oy, Tema.ROJO);
+        dibujarCasa(g, ox + 14 * u, oy, Tema.AZUL);
+        dibujarCasa(g, ox + 14 * u, oy + 14 * u, Tema.AMARILLO);
+        dibujarCasa(g, ox, oy + 14 * u, Tema.VERDE);
 
-        // 4 brazos del tablero (3x4 celdas cada brazo) + casillas seguras doradas y salida de color
-        dibujarBrazo(g, x + casa, y, celda, true, false, Tema.ROJO);                // Arriba (salida Roja)
-        dibujarBrazo(g, x + casa, y + s - casa, celda, true, true, Tema.AMARILLO);   // Abajo (salida Amarilla)
-        dibujarBrazo(g, x, y + casa, celda, false, false, Tema.VERDE);              // Izquierda (salida Verde)
-        dibujarBrazo(g, x + s - casa, y + casa, celda, false, true, Tema.AZUL);     // Derecha (salida Azul)
+        java.util.Set<Integer> casillasSeguras = calcularSeguras();
+        for (int brazo = 0; brazo < 4; brazo++) {
+            // Pasillo de llegada
+            for (int k = 1; k <= 7; k++) {
+                Shape p = celda(brazo, 1, k);
+                Color c = COLOR_BRAZO[brazo];
+                g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 150));
+                g.fill(p);
+                g.setColor(new Color(0, 0, 0, 90));
+                g.setStroke(new BasicStroke(0.6f));
+                g.draw(p);
+            }
+        }
+        for (int n = 1; n <= 68; n++) {
+            Shape c = casilla(n);
+            int brazoSalida = brazoDeSalida(n);
+            boolean segura = casillasSeguras.contains(n);
+            if (brazoSalida >= 0) {
+                Color col = COLOR_BRAZO[brazoSalida];
+                int alpha = Math.round(205 + 50 * pulsoBrillo);
+                g.setColor(new Color(col.getRed(), col.getGreen(), col.getBlue(), alpha));
+            } else if (segura) {
+                int alpha = Math.round(190 + 65 * pulsoBrillo);
+                g.setColor(new Color(Tema.DORADO_HOVER.getRed(), Tema.DORADO_HOVER.getGreen(),
+                        Tema.DORADO_HOVER.getBlue(), alpha));
+            } else {
+                g.setColor(new Color(0x2F, 0x13, 0x38));
+            }
+            g.fill(c);
+            g.setColor(new Color(Tema.DORADO.getRed(), Tema.DORADO.getGreen(), Tema.DORADO.getBlue(), 70));
+            g.setStroke(new BasicStroke(0.6f));
+            g.draw(c);
+
+            java.awt.geom.Rectangle2D b = c.getBounds2D();
+            double r = u * 0.3;
+            if (brazoSalida >= 0) {
+                // Salida: círculo blanco con borde dorado
+                g.setColor(new Color(255, 255, 255, 235));
+                g.fill(new Ellipse2D.Double(b.getCenterX() - r, b.getCenterY() - r, 2 * r, 2 * r));
+                g.setColor(Tema.DORADO_HOVER);
+                g.setStroke(new BasicStroke(1.4f));
+                g.draw(new Ellipse2D.Double(b.getCenterX() - r, b.getCenterY() - r, 2 * r, 2 * r));
+            } else if (segura) {
+                g.setColor(Tema.TEXTO_OSC);
+                g.fill(estrella(b.getCenterX(), b.getCenterY(), r, r * 0.45));
+            }
+        }
 
         // Meta central
-        double mx = x + casa;
-        double my = y + casa;
-        double ms = celda * 3.0;
+        for (int brazo = 0; brazo < 4; brazo++) {
+            java.awt.geom.Path2D tri = new java.awt.geom.Path2D.Double();
+            tri.moveTo(8, 8);
+            tri.lineTo(13, 8);
+            tri.lineTo(10.5, 10.5);
+            tri.closePath();
+            g.setColor(COLOR_BRAZO[brazo]);
+            g.fill(enPixeles(tri, brazo));
+        }
+        double rm = u * 1.05;
         g.setColor(Tema.DORADO);
-        g.fill(new RoundRectangle2D.Double(mx + 2, my + 2, ms - 4, ms - 4, 8, 8));
+        g.fill(new Ellipse2D.Double(ox + 10.5 * u - rm, oy + 10.5 * u - rm, 2 * rm, 2 * rm));
         g.setColor(Tema.TEXTO_OSC);
-        g.setFont(Tema.fuenteTitulo((float) (celda * 0.65)));
+        g.setFont(Tema.fuenteTitulo((float) (u * 0.62)));
         FontMetrics fm = g.getFontMetrics();
         String txt = "META";
-        g.drawString(txt, (float) (mx + (ms - fm.stringWidth(txt)) / 2.0),
-                (float) (my + (ms - fm.getHeight()) / 2.0 + fm.getAscent()));
+        g.drawString(txt, (float) (ox + 10.5 * u - fm.stringWidth(txt) / 2.0),
+                (float) (oy + 10.5 * u + fm.getAscent() / 2.8));
     }
 
-    private void dibujarCasa(Graphics2D g, double x, double y, double tam, Color color) {
+    /** Brazo cuya salida es la casilla n, o -1 si no es salida. */
+    private int brazoDeSalida(int n) {
+        for (int brazo = 0; brazo < 4; brazo++) {
+            if (INICIO_ALA[brazo] + dadoSalida == n) {
+                return brazo;
+            }
+        }
+        return -1;
+    }
+
+    private java.util.Set<Integer> calcularSeguras() {
+        java.util.List<Integer> posiciones = new java.util.ArrayList<>();
+        posiciones.add(dadoSalida);
+        for (int candidata : CANDIDATAS_SEGURAS_ALA) {
+            if (posiciones.size() >= seguras) {
+                break;
+            }
+            if (!posiciones.contains(candidata)) {
+                posiciones.add(candidata);
+            }
+        }
+        java.util.Set<Integer> res = new java.util.HashSet<>();
+        for (int ala = 0; ala < 4; ala++) {
+            for (int p : posiciones) {
+                res.add(ala * 17 + p);
+            }
+        }
+        return res;
+    }
+
+    private void dibujarCasa(Graphics2D g, double x, double y, Color color) {
+        double tam = 7 * u;
         g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 210));
-        g.fill(new RoundRectangle2D.Double(x + 4, y + 4, tam - 8, tam - 8, 12, 12));
-
+        g.fill(new RoundRectangle2D.Double(x + 2, y + 2, tam - 4, tam - 4, 12, 12));
         g.setColor(new Color(255, 255, 255, 225));
-        g.fill(new RoundRectangle2D.Double(x + 12, y + 12, tam - 24, tam - 24, 10, 10));
+        double m = u * 1.2;
+        g.fill(new RoundRectangle2D.Double(x + m, y + m, tam - 2 * m, tam - 2 * m, 10, 10));
 
-        // Dibujar hasta 6 fichas en cuadrícula 3x2 dentro de la casa
-        double innerX = x + 16;
-        double innerY = y + 16;
-        double innerW = tam - 32;
-        double innerH = tam - 32;
+        // Hasta 6 fichas en cuadrícula 2x2 o 3x2 dentro de la casa
+        double innerX = x + m + 4;
+        double innerY = y + m + 4;
+        double innerW = tam - 2 * m - 8;
+        double innerH = tam - 2 * m - 8;
         int cols = fichas <= 4 ? 2 : 3;
         int rows = 2;
         double r = Math.min(innerW / (cols * 1.4), innerH / (rows * 1.4));
-
         for (int i = 0; i < fichas; i++) {
             int col = i % cols;
             int row = i / cols;
             double cx = innerX + (col + 0.5) * (innerW / cols) - r / 2.0;
             double cy = innerY + (row + 0.5) * (innerH / rows) - r / 2.0;
-
             g.setColor(color);
             g.fill(new Ellipse2D.Double(cx, cy, r, r));
             g.setColor(new Color(0, 0, 0, 90));
@@ -164,65 +264,68 @@ public class VistaPreviaTablero extends JPanel {
         }
     }
 
-    private void dibujarBrazo(Graphics2D g, double x, double y, double celda, boolean vertical, boolean invertido, Color colorSalida) {
-        int filas = vertical ? 4 : 3;
-        int cols = vertical ? 3 : 4;
-        // Índice 0 = casilla de salida del color correspondiente (siempre segura desde 1)
-        int[][] segurasPos;
-        if (vertical) {
-            segurasPos = !invertido
-                    ? new int[][]{{1, 0}, {0, 1}, {2, 2}, {3, 0}, {1, 2}}
-                    : new int[][]{{2, 2}, {3, 1}, {1, 0}, {0, 2}, {2, 0}};
+    private Shape celda(int brazo, int col, int fila) {
+        double ancho = 7.0 / 3.0;
+        Shape enUnidades;
+        if (fila < 7) {
+            enUnidades = new java.awt.geom.Rectangle2D.Double(7 + col * ancho, fila, ancho, 1);
         } else {
-            segurasPos = !invertido
-                    ? new int[][]{{2, 1}, {1, 0}, {0, 2}, {2, 3}, {0, 1}}
-                    : new int[][]{{0, 2}, {1, 3}, {2, 1}, {0, 0}, {2, 2}};
+            double anchoInterno = 5.0 / 3.0;
+            java.awt.geom.Path2D p = new java.awt.geom.Path2D.Double();
+            p.moveTo(7 + col * ancho, 7);
+            p.lineTo(7 + (col + 1) * ancho, 7);
+            p.lineTo(8 + (col + 1) * anchoInterno, 8);
+            p.lineTo(8 + col * anchoInterno, 8);
+            p.closePath();
+            enUnidades = p;
         }
+        return enPixeles(enUnidades, brazo);
+    }
 
-        for (int f = 0; f < filas; f++) {
-            for (int c = 0; c < cols; c++) {
-                double cx = x + c * celda;
-                double cy = y + f * celda;
-                boolean esPasilloCentral = vertical
-                        ? (c == 1 && (!invertido ? f >= 1 : f <= 2))
-                        : (f == 1 && (!invertido ? c >= 1 : c <= 2));
+    private Shape enPixeles(Shape enUnidades, int brazo) {
+        java.awt.geom.AffineTransform t = new java.awt.geom.AffineTransform();
+        t.translate(ox, oy);
+        t.scale(u, u);
+        t.rotate(Math.toRadians(90 * brazo), UNIDADES / 2.0, UNIDADES / 2.0);
+        return t.createTransformedShape(enUnidades);
+    }
 
-                boolean esSalida = (segurasPos[0][0] == f && segurasPos[0][1] == c);
-                boolean esSegura = false;
-                for (int k = 0; k < Math.min(seguras, segurasPos.length); k++) {
-                    if (segurasPos[k][0] == f && segurasPos[k][1] == c) {
-                        esSegura = true;
-                        break;
-                    }
+    private Shape casilla(int numero) {
+        for (int brazo = 0; brazo < 4; brazo++) {
+            int entrada = CASILLA_ENTRADA[brazo];
+            for (int fila = 0; fila < 8; fila++) {
+                if (numero == normalizar(entrada + 1 + fila)) {
+                    return celda(brazo, 0, fila);
                 }
-
-                if (esSalida) {
-                    int alpha = Math.round(180 + 75 * pulsoBrillo);
-                    g.setColor(new Color(colorSalida.getRed(), colorSalida.getGreen(), colorSalida.getBlue(), alpha));
-                } else if (esSegura) {
-                    int alpha = Math.round(190 + 65 * pulsoBrillo);
-                    g.setColor(new Color(Tema.DORADO_HOVER.getRed(), Tema.DORADO_HOVER.getGreen(), Tema.DORADO_HOVER.getBlue(), alpha));
-                } else if (esPasilloCentral) {
-                    g.setColor(new Color(0x4E, 0x26, 0x5C));
-                } else {
-                    g.setColor(new Color(0x2F, 0x13, 0x38));
-                }
-                g.fill(new RoundRectangle2D.Double(cx + 1, cy + 1, celda - 2, celda - 2, 4, 4));
-
-                if (esSalida) {
-                    // Borde dorado + círculo blanco interior para distinguir la casilla de salida segura
-                    g.setColor(Tema.DORADO_HOVER);
-                    g.setStroke(new BasicStroke(1.6f));
-                    g.draw(new RoundRectangle2D.Double(cx + 1, cy + 1, celda - 2, celda - 2, 4, 4));
-                    double dot = celda * 0.36;
-                    g.setColor(new Color(255, 255, 255, 220));
-                    g.fill(new Ellipse2D.Double(cx + (celda - dot) / 2.0, cy + (celda - dot) / 2.0, dot, dot));
-                } else {
-                    g.setColor(new Color(Tema.DORADO.getRed(), Tema.DORADO.getGreen(), Tema.DORADO.getBlue(), 60));
-                    g.setStroke(new BasicStroke(0.8f));
-                    g.draw(new RoundRectangle2D.Double(cx + 1, cy + 1, celda - 2, celda - 2, 4, 4));
+                if (numero == normalizar(entrada - 1 - fila)) {
+                    return celda(brazo, 2, fila);
                 }
             }
+            if (numero == entrada) {
+                return celda(brazo, 1, 0);
+            }
         }
+        throw new IllegalArgumentException("Casilla inválida: " + numero);
+    }
+
+    private static int normalizar(int n) {
+        return Math.floorMod(n - 1, 68) + 1;
+    }
+
+    private static Shape estrella(double cx, double cy, double rExt, double rInt) {
+        java.awt.geom.Path2D p = new java.awt.geom.Path2D.Double();
+        for (int i = 0; i < 10; i++) {
+            double ang = -Math.PI / 2 + i * Math.PI / 5;
+            double r = (i % 2 == 0) ? rExt : rInt;
+            double px = cx + Math.cos(ang) * r;
+            double py = cy + Math.sin(ang) * r;
+            if (i == 0) {
+                p.moveTo(px, py);
+            } else {
+                p.lineTo(px, py);
+            }
+        }
+        p.closePath();
+        return p;
     }
 }

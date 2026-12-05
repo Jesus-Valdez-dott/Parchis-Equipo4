@@ -174,7 +174,10 @@ public class GestorJuego implements INotificadorRed {
                 fachada.obtenerGanador(),
                 fachada.obtenerSolicitanteInicio(),
                 fachada.obtenerJugadoresConfirmados(),
-                fachada.obtenerMensajeEvento());
+                fachada.obtenerMensajeEvento(),
+                fachada.obtenerNumeroSalida(),
+                fachada.obtenerCasillasSeguras(),
+                fachada.obtenerCasillasSalida());
     }
 
     private void recortarHistorial() {

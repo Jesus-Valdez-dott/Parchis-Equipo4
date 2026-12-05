@@ -32,6 +32,9 @@ public final class DatosVista {
     private final String aviso;
     private final int version;
     private final String mensajeEvento;
+    private final int numeroSalida;
+    private final List<Integer> casillasSeguras;
+    private final Map<String, Integer> casillasSalida;
 
     DatosVista(String miIdJugador, boolean hayEstado, int valorDado, String jugadorActual,
             List<String> fichasMovibles, Map<String, Integer> posiciones,
@@ -40,6 +43,23 @@ public final class DatosVista {
             Map<String, Integer> posicionesFinales, String estadoJuego, String ganador,
             String solicitanteInicio, List<String> jugadoresConfirmados,
             String aviso, int version, String mensajeEvento) {
+        this(miIdJugador, hayEstado, valorDado, jugadorActual, fichasMovibles, posiciones,
+                coloresJugadores, nombresJugadores, avataresJugadores, casillasSegurasPorAla,
+                posicionesFinales, estadoJuego, ganador, solicitanteInicio, jugadoresConfirmados,
+                aviso, version, mensajeEvento, 5, null, null);
+    }
+
+    DatosVista(String miIdJugador, boolean hayEstado, int valorDado, String jugadorActual,
+            List<String> fichasMovibles, Map<String, Integer> posiciones,
+            Map<String, String> coloresJugadores, Map<String, String> nombresJugadores,
+            Map<String, Integer> avataresJugadores, int casillasSegurasPorAla,
+            Map<String, Integer> posicionesFinales, String estadoJuego, String ganador,
+            String solicitanteInicio, List<String> jugadoresConfirmados,
+            String aviso, int version, String mensajeEvento,
+            int numeroSalida, List<Integer> casillasSeguras, Map<String, Integer> casillasSalida) {
+        this.numeroSalida = numeroSalida;
+        this.casillasSeguras = casillasSeguras != null ? casillasSeguras : Collections.emptyList();
+        this.casillasSalida = casillasSalida != null ? casillasSalida : new HashMap<>();
         this.miIdJugador = miIdJugador;
         this.hayEstado = hayEstado;
         this.valorDado = valorDado;
@@ -137,6 +157,9 @@ public final class DatosVista {
     public Map<String, String> getNombresJugadores() { return nombresJugadores; }
     public Map<String, Integer> getAvataresJugadores() { return avataresJugadores; }
     public int getCasillasSegurasPorAla() { return casillasSegurasPorAla; }
+    public int getNumeroSalida() { return numeroSalida; }
+    public List<Integer> getCasillasSeguras() { return casillasSeguras; }
+    public Map<String, Integer> getCasillasSalida() { return casillasSalida; }
     public Map<String, Integer> getPosicionesFinales() { return posicionesFinales; }
     public String getEstadoJuego() { return estadoJuego; }
     public String getGanador() { return ganador; }

@@ -144,7 +144,8 @@ public class ModeloPresentacion {
                 estado.getPosicionesFinales(),
                 estado.getEstadoJuego(), estado.getGanador(),
                 estado.getSolicitanteInicio(), estado.getJugadoresConfirmados(), aviso, version,
-                estado.getMensajeEvento());
+                estado.getMensajeEvento(), estado.getNumeroSalida(),
+                estado.getCasillasSeguras(), estado.getCasillasSalida());
     }
 
     /** Estado del juego de la última instantánea (null si aún no llega). */

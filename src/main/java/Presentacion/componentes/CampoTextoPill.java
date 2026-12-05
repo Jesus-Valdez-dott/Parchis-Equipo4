@@ -24,9 +24,11 @@ public class CampoTextoPill extends JTextField implements Escalable {
         this.tamanoLetra = tamanoLetra;
         setHorizontalAlignment(CENTER);
         setBackground(Estilo.NEGRO_PILL);
-        setForeground(Color.WHITE);
-        setCaretColor(Color.WHITE);
-        setBorder(BorderFactory.createEmptyBorder(0, 24, 0, 24));
+        setForeground(Estilo.CREMA);
+        setCaretColor(Estilo.DORADO_CLARO);
+        setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Estilo.DORADO, 2),
+                BorderFactory.createEmptyBorder(0, 22, 0, 22)));
         escalar(1);
     }
 

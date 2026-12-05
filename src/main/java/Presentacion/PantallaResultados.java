@@ -130,11 +130,15 @@ public class PantallaResultados extends PanelDiseno {
     /** Columna tan con líneas negras entre filas. */
     @Override
     protected void pintarFondo(Graphics2D g) {
+        java.awt.geom.RoundRectangle2D tarjeta = new java.awt.geom.RoundRectangle2D.Double(X, 167, ANCHO_COL, 459, 32, 32);
         g.setColor(Estilo.TAN);
-        g.fill(new Rectangle2D.Double(X, 167, ANCHO_COL, 459));
-        g.setColor(new Color(0x14, 0x0A, 0x10));
+        g.fill(tarjeta);
+        g.setColor(new Color(0xE9, 0xAE, 0x5E, 150));
+        g.setStroke(new java.awt.BasicStroke(1.5f));
+        g.draw(tarjeta);
+        g.setColor(new Color(0xE9, 0xAE, 0x5E, 70));
         for (int y : new int[]{377, 440, 503, 566}) {
-            g.fill(new Rectangle2D.Double(X, y, ANCHO_COL, 3.5));
+            g.fill(new Rectangle2D.Double(X + 14, y + 1, ANCHO_COL - 28, 1.5));
         }
     }
 }

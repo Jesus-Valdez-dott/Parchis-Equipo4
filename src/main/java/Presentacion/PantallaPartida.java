@@ -169,7 +169,8 @@ public class PantallaPartida extends PanelDiseno implements ObservadorModelo {
         String miAsiento = datos.getColoresJugadores().get(datos.getMiIdJugador());
         panelTablero.setPaletaColores(esquemaColores.paraAsiento(miAsiento));
         panelTablero.mostrar(datos.getPosiciones(), datos.getColoresJugadores(),
-                datos.getFichasSeleccionables(), datos.getCasillasSegurasPorAla());
+                datos.getFichasSeleccionables(), datos.getCasillasSegurasPorAla(),
+                datos.getNumeroSalida(), datos.getCasillasSeguras(), datos.getCasillasSalida());
     }
 
     private void mostrarEstadoGeneral(DatosVista datos) {

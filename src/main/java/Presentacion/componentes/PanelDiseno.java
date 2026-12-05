@@ -64,8 +64,12 @@ public class PanelDiseno extends JPanel {
         Graphics2D g = (Graphics2D) g0.create();
         Estilo.suavizar(g);
         if (colorFondo != null) {
-            g.setColor(colorFondo);
-            g.fillRect(0, 0, getWidth(), getHeight());
+            if (colorFondo.equals(Estilo.FONDO)) {
+                com.parchis.presentacion.ui.PanelFondo.pintarEscena(g, getWidth(), getHeight());
+            } else {
+                g.setColor(colorFondo);
+                g.fillRect(0, 0, getWidth(), getHeight());
+            }
         }
         g.translate(layout.getOrigenX(), layout.getOrigenY());
         g.scale(layout.getEscala(), layout.getEscala());

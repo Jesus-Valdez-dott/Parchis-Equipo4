@@ -1,5 +1,6 @@
 package Presentacion.estilo;
 
+import com.parchis.presentacion.ui.Tema;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
@@ -32,25 +33,32 @@ public final class Estilo {
     // ------------------------------------------------------------------
     // Colores del storyboard
     // ------------------------------------------------------------------
-    public static final Color FONDO = new Color(0x22, 0x02, 0x27);
-    public static final Color DORADO = new Color(0xDE, 0xA5, 0x53);
-    public static final Color DORADO_CLARO = new Color(0xFF, 0xE0, 0x7A);
-    public static final Color DORADO_OSCURO = new Color(0xA8, 0x6A, 0x12);
-    public static final Color CONTORNO_TITULO = new Color(0x3A, 0x1C, 0x05);
-    public static final Color TAN = new Color(0xE9, 0xAE, 0x62);
-    public static final Color TAN_OSCURO = new Color(0x98, 0x6A, 0x49);
-    public static final Color NEGRO_PILL = new Color(0x0D, 0x09, 0x10);
-    public static final Color ROSA = new Color(0xDC, 0x81, 0xC6);
-    public static final Color VERDE = new Color(0x00, 0x99, 0x51);
-    public static final Color VERDE_LISTO = new Color(0x2E, 0xE0, 0x5A);
-    public static final Color ROJO = new Color(0xEC, 0x22, 0x1E);
-    public static final Color ROJO_RECHAZAR = new Color(0xD6, 0x2D, 0x2C);
-    public static final Color ROJO_PURO = new Color(0xFB, 0x00, 0x02);
-    public static final Color AZUL = new Color(0x29, 0x6B, 0xBF);
-    public static final Color CREMA = new Color(0xF5, 0xE9, 0xD0);
-    public static final Color BLANCO_PANEL = new Color(0xED, 0xF1, 0xF2);
-    public static final Color TEXTO_OSCURO = new Color(0x2A, 0x14, 0x05);
-    public static final Color TEXTO_GRIS = new Color(0x9A, 0x8C, 0xA0);
+    // Alineados con el sistema visual "Noche de Parchís" (com.parchis.presentacion.ui.Tema)
+    // que usan Inicio y Configuración, para que todas las pantallas se vean iguales.
+    public static final Color FONDO = Tema.FONDO;
+    public static final Color DORADO = Tema.DORADO;
+    public static final Color DORADO_CLARO = Tema.DORADO_HOVER;
+    public static final Color DORADO_OSCURO = Tema.DORADO_OSC;
+    public static final Color CONTORNO_TITULO = new Color(0x4E, 0x28, 0x06);
+    /** Tarjeta principal (antes tan): morado translúcido. */
+    public static final Color TAN = new Color(0x3B, 0x17, 0x47, 200);
+    /** Tarjeta apagada / lugar vacío. */
+    public static final Color TAN_OSCURO = new Color(0x26, 0x0E, 0x2E, 170);
+    public static final Color NEGRO_PILL = new Color(0x1A, 0x09, 0x22);
+    public static final Color ROSA = Tema.TEXTO_SUAVE;
+    public static final Color VERDE = Tema.EXITO;
+    public static final Color VERDE_LISTO = Tema.EXITO;
+    public static final Color ROJO = Tema.ERROR;
+    public static final Color ROJO_RECHAZAR = Tema.ERROR;
+    public static final Color ROJO_PURO = Tema.ERROR;
+    public static final Color AZUL = Tema.INFO;
+    public static final Color CREMA = Tema.TEXTO_CLARO;
+    public static final Color BLANCO_PANEL = new Color(0x3B, 0x17, 0x47, 200);
+    /** Texto sobre tarjetas (ahora oscuras): crema. */
+    public static final Color TEXTO_OSCURO = Tema.TEXTO_CLARO;
+    /** Texto oscuro real, para fondos dorados. */
+    public static final Color TEXTO_SOBRE_DORADO = Tema.TEXTO_OSC;
+    public static final Color TEXTO_GRIS = Tema.TEXTO_SUAVE;
     public static final Color AMARILLO_DADO = new Color(0xEF, 0xC9, 0x2D);
 
     /** Los 12 colores de la pantalla "Color" (en orden de izquierda a derecha, de arriba abajo). */
@@ -124,27 +132,16 @@ public final class Estilo {
         Shape forma = gv.getOutline((float) x, (float) base);
         float tam = fuente.getSize2D();
 
-        // Sombra / relieve hacia abajo
+        // Sombra suave
         Shape sombra = AffineTransform.getTranslateInstance(0, tam * 0.07).createTransformedShape(forma);
-        g.setColor(DORADO_OSCURO.darker());
+        g.setColor(new Color(0, 0, 0, 130));
         g.fill(sombra);
-        g.setStroke(new BasicStroke(tam * 0.09f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.setColor(CONTORNO_TITULO);
-        g.draw(sombra);
 
-        // Contorno
+        // Contorno café y relleno crema-dorado (igual que los títulos de Inicio y Configuración)
         g.setColor(CONTORNO_TITULO);
+        g.setStroke(new BasicStroke(tam * 0.12f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.draw(forma);
-
-        // Relleno con degradado dorado
-        Rectangle2D b = forma.getBounds2D();
-        g.setPaint(new GradientPaint(0, (float) b.getMinY(), DORADO_CLARO,
-                0, (float) b.getMaxY(), DORADO_OSCURO));
-        g.fill(forma);
-
-        // Brillo superior
-        g.setPaint(new GradientPaint(0, (float) b.getMinY(), new Color(255, 255, 255, 110),
-                0, (float) (b.getMinY() + b.getHeight() * 0.45), new Color(255, 255, 255, 0)));
+        g.setColor(DORADO_CLARO);
         g.fill(forma);
     }
 }

@@ -136,7 +136,46 @@ public class PanelFondo extends JPanel {
         g.dispose();
     }
 
-    private void dibujarLineasDecorativas(Graphics2D g) {
+    /**
+     * Pinta el fondo "Noche de Parchís" sin animación (gradiente, líneas doradas,
+     * partículas fijas y viñeta). Lo usan las pantallas del equipo para verse igual
+     * que Inicio y Configuración.
+     */
+    public static void pintarEscena(Graphics2D g0, int w, int h) {
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        Graphics2D g = (Graphics2D) g0.create();
+        Tema.suavizar(g);
+        g.setPaint(new RadialGradientPaint(new Point2D.Float(w / 2f, h / 2f), Math.max(w, h) * 0.72f,
+                new float[]{0f, 1f}, new Color[]{Tema.FONDO_CENTRO, Tema.FONDO}));
+        g.fillRect(0, 0, w, h);
+
+        Graphics2D gLineas = (Graphics2D) g.create();
+        gLineas.scale(w / 1280.0, h / 720.0);
+        gLineas.setColor(new Color(Tema.DORADO.getRed(), Tema.DORADO.getGreen(), Tema.DORADO.getBlue(), 60));
+        gLineas.setStroke(new BasicStroke(2.2f));
+        dibujarLineasDecorativas(gLineas);
+        gLineas.dispose();
+
+        Random rnd = new Random(42L);
+        for (int i = 0; i < 22; i++) {
+            float px = rnd.nextFloat() * w;
+            float py = rnd.nextFloat() * h;
+            float tam = 1.5f + rnd.nextFloat() * 2.5f;
+            int alpha = (int) ((0.12f + rnd.nextFloat() * 0.20f) * 255);
+            g.setColor(new Color(Tema.DORADO_HOVER.getRed(), Tema.DORADO_HOVER.getGreen(),
+                    Tema.DORADO_HOVER.getBlue(), alpha));
+            g.fill(new Ellipse2D.Double(px, py, tam, tam));
+        }
+
+        g.setPaint(new RadialGradientPaint(new Point2D.Float(w / 2f, h / 2f), Math.max(w, h) * 0.78f,
+                new float[]{0.55f, 1f}, new Color[]{new Color(0, 0, 0, 0), new Color(10, 2, 14, 155)}));
+        g.fillRect(0, 0, w, h);
+        g.dispose();
+    }
+
+    private static void dibujarLineasDecorativas(Graphics2D g) {
         double[][] lineas = {
             {110, -5, 410, 175}, {-5, 90, 150, 185}, {-5, 575, 165, 470}, {40, 725, 410, 520},
             {1170, -5, 870, 175}, {1285, 90, 1130, 185}, {1285, 575, 1115, 470}, {1240, 725, 870, 520}
