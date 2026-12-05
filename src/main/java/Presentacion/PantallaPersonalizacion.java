@@ -5,7 +5,6 @@ import Presentacion.componentes.Etiqueta;
 import Presentacion.componentes.PanelDiseno;
 import Presentacion.componentes.TituloDorado;
 import Presentacion.estilo.Estilo;
-import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.geom.Ellipse2D;
@@ -62,12 +61,6 @@ public abstract class PantallaPersonalizacion extends PanelDiseno {
         g.fill(new RoundRectangle2D.Double(12, 20, 184, 636, 28, 28));
         g.setColor(new Color(0xE9, 0xAE, 0x5E, 140));
         g.draw(new RoundRectangle2D.Double(12.5, 20.5, 183, 635, 28, 28));
-
-        g.setColor(new Color(0x3B, 0x17, 0x47, 150));
-        g.fill(new RoundRectangle2D.Double(218, 125, 964, 487, 32, 32));
-        g.setColor(new Color(0xE9, 0xAE, 0x5E, 140));
-        g.setStroke(new BasicStroke(1.2f));
-        g.draw(new RoundRectangle2D.Double(218.5, 125.5, 963, 486, 32, 32));
 
         g.setColor(new Color(0xFF, 0xE0, 0x7A, 48));
         for (int i = 0; i < 13; i++) {

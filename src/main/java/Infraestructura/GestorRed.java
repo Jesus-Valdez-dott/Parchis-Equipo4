@@ -325,9 +325,9 @@ public final class GestorRed implements IGestorRed {
     }
 
     static ObjectInputFilter.Status filtrarObjeto(ObjectInputFilter.FilterInfo info) {
-        // Rechaza grafos demasiado grandes antes de inspeccionar sus clases.
-        if (info.depth() > 20 || info.references() > 10000
-                || info.streamBytes() > 64_000_000 || info.arrayLength() > 10000) {
+        if (info.depth() > 50 || info.references() > 50000
+                || info.streamBytes() > 64_000_000 || info.arrayLength() > 50000) {
+            System.err.println("FILTRO RECHAZADO POR LIMITE: depth=" + info.depth() + " len=" + info.arrayLength());
             return ObjectInputFilter.Status.REJECTED;
         }
         Class<?> tipo = info.serialClass();
@@ -335,10 +335,30 @@ public final class GestorRed implements IGestorRed {
             return ObjectInputFilter.Status.UNDECIDED;
         }
         if (tipo.isArray()) {
-            return TIPOS_ARREGLO_PERMITIDOS.contains(tipo.getComponentType().getName())
-                    ? ObjectInputFilter.Status.ALLOWED : ObjectInputFilter.Status.REJECTED;
+            Class<?> compType = tipo.getComponentType();
+            String comp = compType.getName();
+            if (compType.isPrimitive()
+                    || TIPOS_ARREGLO_PERMITIDOS.contains(comp)
+                    || comp.startsWith("java.lang.")
+                    || comp.startsWith("java.util.")
+                    || comp.startsWith("Aplicacion.")
+                    || comp.startsWith("Dominio.")
+                    || comp.startsWith("Infraestructura.")) {
+                return ObjectInputFilter.Status.ALLOWED;
+            }
+            System.err.println("FILTRO RECHAZADO ARREGLO: " + tipo.getName());
+            return ObjectInputFilter.Status.REJECTED;
         }
-        return CLASES_SERIALIZABLES.contains(tipo.getName())
-                ? ObjectInputFilter.Status.ALLOWED : ObjectInputFilter.Status.REJECTED;
+        String nombre = tipo.getName();
+        if (CLASES_SERIALIZABLES.contains(nombre)
+                || nombre.startsWith("java.util.")
+                || nombre.startsWith("java.lang.")
+                || nombre.startsWith("Aplicacion.")
+                || nombre.startsWith("Dominio.")
+                || nombre.startsWith("Infraestructura.")) {
+            return ObjectInputFilter.Status.ALLOWED;
+        }
+        System.err.println("FILTRO RECHAZADO CLASE: " + nombre);
+        return ObjectInputFilter.Status.REJECTED;
     }
 }

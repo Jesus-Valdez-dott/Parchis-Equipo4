@@ -40,6 +40,9 @@ public class PantallaPartida extends PanelDiseno implements ObservadorModelo {
     private final Dado[] dados = new Dado[4];
     private final Etiqueta[] indicaciones = new Etiqueta[4];
     private final MensajeSuperpuesto mensaje = new MensajeSuperpuesto();
+
+    /** Colores personalizados del jugador local (solo visual). */
+    private EsquemaColores esquemaColores = EsquemaColores.CLASICO;
     private int ultimaVersionMensaje = -1;
 
     public PantallaPartida(ControladorJuego controlador, ModeloPresentacion modelo) {
@@ -78,7 +81,15 @@ public class PantallaPartida extends PanelDiseno implements ObservadorModelo {
     public void seleccionarFicha(String idFicha) {
         controlador.solicitarAccion(TipoAccion.MOVER_FICHA, idFicha);
     }
-
+    
+    /** Aplica los colores que el jugador local eligio en Personalizar Jugador (null = clasicos). */
+    public void setEsquemaColores(EsquemaColores esquema) {
+        this.esquemaColores = esquema != null ? esquema : EsquemaColores.CLASICO;
+        enHiloSwing(this::redibujar);
+    }
+    
+    
+    
     // ==========================================
     // Observador del modelo
     // ==========================================
@@ -94,7 +105,7 @@ public class PantallaPartida extends PanelDiseno implements ObservadorModelo {
             redibujar();
             String aviso = modelo.obtenerDatosVista().getAviso();
             if (aviso != null) {
-                mensaje.mostrar(aviso, 2500);
+                mensaje.mostrar(aviso, 1250);
             }
         });
     }
@@ -155,6 +166,8 @@ public class PantallaPartida extends PanelDiseno implements ObservadorModelo {
     }
 
     private void actualizarTablero(DatosVista datos) {
+        String miAsiento = datos.getColoresJugadores().get(datos.getMiIdJugador());
+        panelTablero.setPaletaColores(esquemaColores.paraAsiento(miAsiento));
         panelTablero.mostrar(datos.getPosiciones(), datos.getColoresJugadores(),
                 datos.getFichasSeleccionables(), datos.getCasillasSegurasPorAla(),
                 datos.getNumeroSalida(), datos.getCasillasSeguras(), datos.getCasillasSalida());
@@ -176,7 +189,7 @@ public class PantallaPartida extends PanelDiseno implements ObservadorModelo {
         String evento = datos.getMensajeEvento();
         if (evento != null && datos.getVersion() != ultimaVersionMensaje) {
             ultimaVersionMensaje = datos.getVersion();
-            mensaje.mostrar(evento, 2800);
+            mensaje.mostrar(evento, 1400);
         }
     }
 

@@ -67,6 +67,10 @@ public class PanelTablero extends JPanel {
     private Map<String, Integer> posicionesAnimacionDesde;
     private Map<String, String> coloresJugadores = new HashMap<>();
     private List<String> fichasSeleccionables = new ArrayList<>();
+    
+    /** Color con el que se pinta cada asiento (ROJO, AZUL...); vacio = colores clasicos. */
+    private Map<String, Color> paleta = new HashMap<>();
+    
     private int casillasSegurasPorAla = 3;
     /** Número del dado para salir; se pinta en la casilla de salida de cada color. */
     private int numeroSalida = 5;
@@ -158,6 +162,40 @@ public class PanelTablero extends JPanel {
             temporizadorAnimacion.start();
         }
         repaint();
+    }
+    
+        /**
+     * Cambia los colores con los que se pinta cada asiento (solo visual). Un
+     * asiento que no este en el mapa conserva su color clasico.
+     */
+    public void setPaletaColores(Map<String, Color> nueva) {
+        Map<String, Color> copia = nueva != null ? new HashMap<>(nueva) : new HashMap<>();
+        if (!copia.equals(paleta)) {
+            paleta = copia;
+            repaint();
+        }
+    }
+
+    /** Color con el que se dibuja el asiento: el de la paleta o, si no hay, el clasico. */
+    Color colorDe(String asiento) {
+        Color c = paleta.get(asiento);
+        return c != null ? c : colorAwt(asiento);
+    }
+
+    /** Negro o blanco, el que mejor se lea sobre el fondo (para el numero de la ficha). */
+    static Color textoSobre(Color fondo) {
+        return luminancia(fondo) > 0.25 ? Color.BLACK : Color.WHITE;
+    }
+
+    /** Luminancia relativa (WCAG) entre 0 y 1. */
+    static double luminancia(Color c) {
+        return 0.2126 * canalLineal(c.getRed()) + 0.7152 * canalLineal(c.getGreen())
+                + 0.0722 * canalLineal(c.getBlue());
+    }
+
+    private static double canalLineal(int valor) {
+        double s = valor / 255.0;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
     }
 
     // ==================================================================
@@ -331,7 +369,7 @@ public class PanelTablero extends JPanel {
             Point2D c = centroBase(color);
             double x0 = c.getX() - 3.5 * u, y0 = c.getY() - 3.5 * u;
             Rectangle2D esquina = new Rectangle2D.Double(x0, y0, 7 * u, 7 * u);
-            g.setColor(colorAwt(color));
+            g.setColor(colorDe(color));
             g.fill(esquina);
             g.setColor(new Color(0x42, 0x2F, 0x33));
             g.setStroke(new BasicStroke((float) Math.max(1, u * 0.06)));
@@ -385,7 +423,7 @@ public class PanelTablero extends JPanel {
             Shape s = casilla(n);
             String salida = salidas.get(n);
             boolean segura = esCasillaSegura(n);
-            g.setColor(salida != null ? colorAwt(salida) : segura ? DORADO_CLARO : Color.WHITE);
+            g.setColor(salida != null ? colorDe(salida) : segura ? DORADO_CLARO : Color.WHITE);
             g.fill(s);
             g.setColor(Color.BLACK);
             g.setStroke(new BasicStroke(1f));
@@ -454,7 +492,7 @@ public class PanelTablero extends JPanel {
         g.setColor(TINTA);
         g.setStroke(new BasicStroke((float) Math.max(1.2, u * 0.06)));
         g.draw(circ);
-        dibujarPuntosDado(g, cx, cy, r * 0.62, numeroSalida, colorAwt(color).darker());
+        dibujarPuntosDado(g, cx, cy, r * 0.62, numeroSalida, colorDe(color).darker());
     }
 
     /** Dibuja los puntos de una cara del dado (1..6) dentro de un cuadrado de medio lado m. */
@@ -512,13 +550,13 @@ public class PanelTablero extends JPanel {
         for (String color : COLOR_BRAZO) {
             for (int k = 1; k <= 7; k++) {
                 Shape s = casillaPasillo(color, k);
-                g.setColor(colorAwt(color));
+                g.setColor(colorDe(color));
                 g.fill(s);
                 g.setColor(Color.BLACK);
                 g.draw(s);
             }
             Shape m = meta(color);
-            g.setColor(colorAwt(color));
+            g.setColor(colorDe(color));
             g.fill(m);
             g.setColor(Color.BLACK);
             g.draw(m);
@@ -567,7 +605,7 @@ public class PanelTablero extends JPanel {
                     g.setColor(new Color(0, 0, 0, 90));
                     g.fill(new Ellipse2D.Double(p.getX() - rh, p.getY() - rh, 2 * rh, 2 * rh));
                 }
-                g.setColor(colorAwt(color));
+                g.setColor(colorDe(color));
                 g.fill(circ);
                 g.setColor(seleccionable ? Color.WHITE : Color.BLACK);
                 g.setStroke(new BasicStroke((float) (seleccionable ? Math.max(2, u * 0.12) : 1.2)));
@@ -576,7 +614,7 @@ public class PanelTablero extends JPanel {
                 String num = id.substring(id.lastIndexOf('F') + 1);
                 g.setFont(getFont().deriveFont(Font.BOLD, (float) (u * 0.45)));
                 FontMetrics fm = g.getFontMetrics();
-                g.setColor(colorAwt(color).equals(AMARILLO) ? Color.BLACK : Color.WHITE);
+                g.setColor(textoSobre(colorDe(color)));
                 g.drawString(num, (float) (p.getX() - fm.stringWidth(num) / 2.0), (float) (p.getY() + fm.getAscent() / 2.8));
             }
         }

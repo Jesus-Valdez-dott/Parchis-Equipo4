@@ -8,10 +8,8 @@ import Presentacion.componentes.Notificacion;
 import Presentacion.componentes.PanelDiseno;
 import Presentacion.componentes.TituloDorado;
 import Presentacion.estilo.Estilo;
-import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JButton;
@@ -40,7 +38,7 @@ public class PantallaLobby extends PanelDiseno implements ObservadorModelo {
 
     private static final int[][] LUGARES = {{190, 220}, {614, 220}, {190, 366}, {614, 366}};
     private static final String MENSAJE_MINIMO = "Mínimo 2 jugadores para iniciar la partida";
-    private static final int DURACION_AVISO_MS = 3000;
+    private static final int DURACION_AVISO_MS = 1500;
 
     private final ControladorJuego controlador;   // null en la vista previa sin lógica
     private final ModeloPresentacion modelo;      // null en la vista previa sin lógica
@@ -97,16 +95,6 @@ public class PantallaLobby extends PanelDiseno implements ObservadorModelo {
     @Override
     protected void pintarFondo(Graphics2D g) {
         // Fondo "Noche de Parchís": lo pinta PanelDiseno
-        g.setColor(new Color(0x3B, 0x17, 0x47, 150));
-        g.fill(new RoundRectangle2D.Double(152, 145, 896, 378, 34, 34));
-        g.setColor(new Color(0xE9, 0xAE, 0x5E, 140));
-        g.setStroke(new BasicStroke(1.4f));
-        g.draw(new RoundRectangle2D.Double(152.5, 145.5, 895, 377, 34, 34));
-
-        g.setColor(new Color(0x3B, 0x17, 0x47, 150));
-        g.fill(new RoundRectangle2D.Double(280, 540, 640, 92, 26, 26));
-        g.setColor(new Color(0xE9, 0xAE, 0x5E, 140));
-        g.draw(new RoundRectangle2D.Double(280.5, 540.5, 639, 91, 26, 26));
     }
 
     // ==========================================
@@ -239,7 +227,7 @@ public class PantallaLobby extends PanelDiseno implements ObservadorModelo {
         if (temporizadorAviso != null) {
             temporizadorAviso.stop();
         }
-        temporizadorAviso = new Timer(5000, e -> {
+        temporizadorAviso = new Timer(2500, e -> {
             notificacion.setVisible(false);
             temporizadorAviso = null;
         });

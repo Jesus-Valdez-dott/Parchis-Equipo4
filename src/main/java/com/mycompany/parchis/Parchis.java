@@ -38,6 +38,10 @@ import javax.swing.JComponent;
 import javax.swing.JOptionPane;
 import javax.swing.SwingWorker;
 import javax.swing.SwingUtilities;
+import Aplicacion.dto.ColorDTO;
+import Presentacion.EsquemaColores;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Ensamblador de un peer (Parchis.jar). Todos los peers ejecutan este mismo
@@ -183,6 +187,7 @@ public class Parchis {
         ControladorJuego controlador = new ControladorJuego(modelo, gestorJuego);
         PantallaLobby lobby = new PantallaLobby(controlador, modelo);
         PantallaPartida partida = new PantallaPartida(controlador, modelo);
+        partida.setEsquemaColores(esquemaColoresLocal()); 
         PantallaResultados resultados = new PantallaResultados();
         modelo.agregarObservador(lobby);
         modelo.agregarObservador(partida);
@@ -331,6 +336,21 @@ public class Parchis {
                 () -> ventana.mostrar(inicio));   // al guardar o cancelar regresa al menú
         modelo.agregarObservador(vista);
         controlador.iniciarPersonalizacion();
+    }
+    
+    /**
+     * Colores que el jugador local eligio; clasicos si aun no guardo su perfil.
+     */
+    private static EsquemaColores esquemaColoresLocal() {
+        PerfilDTO perfil = CONSULTA_PERFIL.obtenerPerfilGuardado().orElse(null);
+        if (perfil == null) {
+            return EsquemaColores.CLASICO;
+        }
+        Map<String, Integer> rgbPorId = new HashMap<>();
+        for (ColorDTO c : GESTOR_PERSONALIZACION.cargarPersonalizacion().getColores()) {
+            rgbPorId.put(c.getId(), c.getValor());
+        }
+        return EsquemaColores.desde(perfil.getIdColorPropio(), perfil.getIdsColoresRivales(), rgbPorId);
     }
 
     private static int entero(String[] args, int i, int porDefecto) {

@@ -100,33 +100,20 @@ public class PantallaUnirsePartida extends PanelDiseno {
     @Override
     protected void pintarFondo(Graphics2D g) {
         // Fondo "Noche de Parchís": lo pinta PanelDiseno
-        if (mostrandoSalas) {
-            g.setColor(new Color(0x3B, 0x17, 0x47, 150));
-            g.fill(new RoundRectangle2D.Double(310, 166, 580, 426, 28, 28));
-            g.setColor(new Color(0xE9, 0xAE, 0x5E, 140));
-            g.setStroke(new BasicStroke(1.3f));
-            g.draw(new RoundRectangle2D.Double(310.5, 166.5, 579, 425, 28, 28));
-            return;
+        if (!mostrandoSalas) {
+            Color paso = new Color(0xFF, 0xFF, 0xFF, 14);
+            for (int x : new int[]{230, 482, 734}) {
+                g.setColor(paso);
+                g.fill(new RoundRectangle2D.Double(x, 309, 236, 120, 20, 20));
+                g.setColor(new Color(0xDE, 0xA5, 0x53, 52));
+                g.draw(new RoundRectangle2D.Double(x, 309, 236, 120, 20, 20));
+            }
+
+            g.setColor(new Color(0xFF, 0xFF, 0xFF, 12));
+            g.fill(new RoundRectangle2D.Double(422, 455, 356, 42, 21, 21));
+            g.setColor(new Color(0xDE, 0xA5, 0x53, 65));
+            g.draw(new RoundRectangle2D.Double(422, 455, 356, 42, 21, 21));
         }
-
-        g.setColor(new Color(0x3B, 0x17, 0x47, 150));
-        g.fill(new RoundRectangle2D.Double(190, 178, 820, 365, 34, 34));
-        g.setColor(new Color(0xE9, 0xAE, 0x5E, 140));
-        g.setStroke(new BasicStroke(1.4f));
-        g.draw(new RoundRectangle2D.Double(190, 178, 820, 365, 34, 34));
-
-        Color paso = new Color(0xFF, 0xFF, 0xFF, 14);
-        for (int x : new int[]{230, 482, 734}) {
-            g.setColor(paso);
-            g.fill(new RoundRectangle2D.Double(x, 309, 236, 120, 20, 20));
-            g.setColor(new Color(0xDE, 0xA5, 0x53, 52));
-            g.draw(new RoundRectangle2D.Double(x, 309, 236, 120, 20, 20));
-        }
-
-        g.setColor(new Color(0xFF, 0xFF, 0xFF, 12));
-        g.fill(new RoundRectangle2D.Double(422, 455, 356, 42, 21, 21));
-        g.setColor(new Color(0xDE, 0xA5, 0x53, 65));
-        g.draw(new RoundRectangle2D.Double(422, 455, 356, 42, 21, 21));
     }
 
     /**
