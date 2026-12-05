@@ -32,7 +32,7 @@ public class TarjetaPartida extends Tarjeta {
         conBorde(Estilo.DORADO_OSCURO, false).conBrillo(Estilo.DORADO);
         agregar(new Etiqueta("ANFITRIÓN", Etiqueta.Tipo.NEGRITA, 8, Estilo.ROSA, SwingConstants.LEFT), 16, 9, 110, 12);
         agregar(anfitrion, 16, 22, 239, 21);
-        agregar(new Icono(Icono.Tipo.USUARIO, new Color(0x1A, 0x10, 0x10)), 432, 14, 26, 28);
+        agregar(new Icono(Icono.Tipo.USUARIO, Estilo.CREMA), 432, 14, 26, 28);
         agregar(jugadores, 460, 12, 60, 32);
         agregar(fichas, 12, 56, 150, 32);
         agregar(salida, 169, 56, 166, 32);

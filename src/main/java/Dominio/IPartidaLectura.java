@@ -50,6 +50,15 @@ public interface IPartidaLectura {
 
     int obtenerCasillasSegurasPorAla();
 
+    /** Número del dado con el que se saca ficha de la base (CU Configurar partida). */
+    int obtenerNumeroSalida();
+
+    /** Casillas seguras del perímetro (1..68), incluidas las salidas. */
+    List<Integer> obtenerCasillasSeguras();
+
+    /** Casilla de salida de cada color (nombre del color -> casilla 1..68). */
+    Map<String, Integer> obtenerCasillasSalida();
+
     /** Clasificación final: idJugador -> casillas restantes, de menor a mayor. */
     Map<String, Integer> obtenerTablaPosicionesFinales();
 

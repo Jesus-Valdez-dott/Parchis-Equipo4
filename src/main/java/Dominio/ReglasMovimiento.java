@@ -93,13 +93,13 @@ public class ReglasMovimiento {
     }
 
     /**
-     * Devuelve la nueva distancia recorrida (0 si sale de base).
+     * Devuelve la nueva distancia recorrida (la de la salida si sale de base).
      * Si supera la meta, la distancia se calcula con rebote.
      */
     public int calcularDestino(Juego juego, String idFicha) {
         Ficha ficha = obtenerFichaDelJugador(juego, idFicha);
         if (ficha == null || "EN_BASE".equals(ficha.getEstado())) {
-            return 0;
+            return juego.getTablero().getDistanciaSalida();
         }
         return Tablero.calcularDistanciaDestino(ficha.getDistanciaRecorrida(), pasosAccionActual(juego));
     }

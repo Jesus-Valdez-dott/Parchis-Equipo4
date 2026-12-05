@@ -7,7 +7,9 @@ package Dominio;
  * hasta su casilla de entrada (68, 17, 34 o 51), entra al pasillo de 7 casillas
  * de su color y llega a la meta.
  *
- * distanciaRecorrida: 0 = en su salida ... 63 = en su casilla de entrada,
+ * distanciaRecorrida: 0 = casilla 5 de su ala (salida con el dado por defecto;
+ *                     si se configura otro dado de salida N, la ficha aparece en N - 5)
+ *                     ... 63 = en su casilla de entrada,
  *                     64..70 = pasillo, 71 = meta.
  * posicion: -1 = en base, 1..68 = número de casilla del tablero,
  *           69..75 = casilla 1..7 de su pasillo, 76 = meta.
@@ -38,9 +40,17 @@ public class Ficha {
     }
 
     public void activar(int salida) {
+        activar(salida, 0);
+    }
+
+    /**
+     * @param distanciaInicial distancia con la que aparece en su salida: 0 con el
+     *        dado de salida 5; negativa o positiva si la salida se configuró en otra casilla.
+     */
+    public void activar(int salida, int distanciaInicial) {
         this.estado = "ACTIVA";
         this.posicion = salida;
-        this.distanciaRecorrida = 0;
+        this.distanciaRecorrida = distanciaInicial;
     }
 
     public void actualizarPosicion(int destino) {

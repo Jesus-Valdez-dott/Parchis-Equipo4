@@ -62,14 +62,14 @@ public class PillTexto extends JComponent implements Escalable {
         double r = radio * 2 * escala;
         g.setColor(Estilo.NEGRO_PILL);
         g.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), r, r));
-        g.setColor(new Color(255, 255, 255, 50));
+        g.setColor(new Color(Estilo.DORADO.getRed(), Estilo.DORADO.getGreen(), Estilo.DORADO.getBlue(), 110));
         g.draw(new RoundRectangle2D.Double(0.5, 0.5, getWidth() - 1, getHeight() - 1, r, r));
 
         float t = (float) (tamanoLetra * escala);
         Font f = negrita ? Estilo.fuenteNegrita(t) : Estilo.fuenteTexto(t);
         g.setFont(f);
         FontMetrics fm = g.getFontMetrics();
-        g.setColor(Color.WHITE);
+        g.setColor(Estilo.CREMA);
         double x = centrado ? (getWidth() - fm.stringWidth(texto)) / 2.0 : 8 * escala;
         g.drawString(texto, (float) x, (float) ((getHeight() - fm.getHeight()) / 2.0 + fm.getAscent()));
 

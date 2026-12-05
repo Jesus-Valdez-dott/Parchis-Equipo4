@@ -466,6 +466,25 @@ public class FachadaPartida implements IFachadaPartida {
     }
 
     @Override
+    public synchronized int obtenerNumeroSalida() {
+        return juego.getTablero().getNumeroSalida();
+    }
+
+    @Override
+    public synchronized List<Integer> obtenerCasillasSeguras() {
+        return juego.getTablero().obtenerCasillasSeguras();
+    }
+
+    @Override
+    public synchronized Map<String, Integer> obtenerCasillasSalida() {
+        Map<String, Integer> salidas = new java.util.LinkedHashMap<>();
+        for (Map.Entry<ColorJugador, Integer> e : juego.getTablero().obtenerCasillasDeSalida().entrySet()) {
+            salidas.put(e.getKey().name(), e.getValue());
+        }
+        return salidas;
+    }
+
+    @Override
     public synchronized Map<String, Integer> obtenerTablaPosicionesFinales() {
         return juego.calcularTablaPosiciones();
     }

@@ -156,7 +156,8 @@ public class PantallaPartida extends PanelDiseno implements ObservadorModelo {
 
     private void actualizarTablero(DatosVista datos) {
         panelTablero.mostrar(datos.getPosiciones(), datos.getColoresJugadores(),
-                datos.getFichasSeleccionables(), datos.getCasillasSegurasPorAla());
+                datos.getFichasSeleccionables(), datos.getCasillasSegurasPorAla(),
+                datos.getNumeroSalida(), datos.getCasillasSeguras(), datos.getCasillasSalida());
     }
 
     private void mostrarEstadoGeneral(DatosVista datos) {

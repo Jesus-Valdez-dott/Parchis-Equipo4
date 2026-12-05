@@ -1,5 +1,6 @@
 package Presentacion.componentes;
 
+import Presentacion.estilo.Estilo;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -64,6 +65,13 @@ public class Tarjeta extends PanelDiseno {
         }
         g.setColor(fondo);
         g.fill(forma);
+        if (borde == null && (Estilo.TAN.equals(fondo) || Estilo.TAN_OSCURO.equals(fondo)
+                || Estilo.BLANCO_PANEL.equals(fondo))) {
+            // Tarjetas "Noche de Parchís": borde dorado fino como en Configuración
+            g.setColor(new Color(Estilo.DORADO.getRed(), Estilo.DORADO.getGreen(), Estilo.DORADO.getBlue(), 120));
+            g.setStroke(new BasicStroke(1.5f));
+            g.draw(forma);
+        }
         if (borde != null) {
             g.setColor(borde);
             g.setStroke(punteado

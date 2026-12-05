@@ -32,6 +32,10 @@ public final class EstadoPartidaDTO implements Serializable {
     private final String solicitanteInicio;
     private final List<String> jugadoresConfirmados;
     private final String mensajeEvento;
+    // CU Configurar partida: dónde se pintan las salidas y las casillas seguras
+    private final int numeroSalida;
+    private final List<Integer> casillasSeguras;
+    private final Map<String, Integer> casillasSalida;
 
     public EstadoPartidaDTO(int valorDado, String jugadorActual, List<String> fichasMovibles,
             Map<String, Integer> posiciones, Map<String, String> coloresJugadores,
@@ -50,6 +54,22 @@ public final class EstadoPartidaDTO implements Serializable {
             int casillasSegurasPorAla, Map<String, Integer> posicionesFinales,
             String estadoJuego, String ganador,
             String solicitanteInicio, List<String> jugadoresConfirmados, String mensajeEvento) {
+        this(valorDado, jugadorActual, fichasMovibles, posiciones, coloresJugadores,
+                nombresJugadores, avataresJugadores, casillasSegurasPorAla, posicionesFinales,
+                estadoJuego, ganador, solicitanteInicio, jugadoresConfirmados, mensajeEvento,
+                5, List.of(), Map.of());
+    }
+
+    public EstadoPartidaDTO(int valorDado, String jugadorActual, List<String> fichasMovibles,
+            Map<String, Integer> posiciones, Map<String, String> coloresJugadores,
+            Map<String, String> nombresJugadores, Map<String, Integer> avataresJugadores,
+            int casillasSegurasPorAla, Map<String, Integer> posicionesFinales,
+            String estadoJuego, String ganador,
+            String solicitanteInicio, List<String> jugadoresConfirmados, String mensajeEvento,
+            int numeroSalida, List<Integer> casillasSeguras, Map<String, Integer> casillasSalida) {
+        this.numeroSalida = numeroSalida;
+        this.casillasSeguras = Collections.unmodifiableList(new ArrayList<>(casillasSeguras));
+        this.casillasSalida = Collections.unmodifiableMap(new LinkedHashMap<>(casillasSalida));
         this.valorDado = valorDado;
         this.jugadorActual = jugadorActual;
         this.fichasMovibles = Collections.unmodifiableList(new ArrayList<>(fichasMovibles));
@@ -74,6 +94,9 @@ public final class EstadoPartidaDTO implements Serializable {
     public Map<String, String> getNombresJugadores() { return nombresJugadores; }
     public Map<String, Integer> getAvataresJugadores() { return avataresJugadores; }
     public int getCasillasSegurasPorAla() { return casillasSegurasPorAla; }
+    public int getNumeroSalida() { return numeroSalida; }
+    public List<Integer> getCasillasSeguras() { return casillasSeguras; }
+    public Map<String, Integer> getCasillasSalida() { return casillasSalida; }
     public Map<String, Integer> getPosicionesFinales() { return posicionesFinales; }
     public String getEstadoJuego() { return estadoJuego; }
     public String getGanador() { return ganador; }

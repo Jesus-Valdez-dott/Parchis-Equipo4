@@ -7,7 +7,6 @@ import Presentacion.componentes.TituloDorado;
 import Presentacion.estilo.Estilo;
 import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.RoundRectangle2D;
@@ -58,26 +57,15 @@ public abstract class PantallaPersonalizacion extends PanelDiseno {
 
     @Override
     protected void pintarFondo(Graphics2D g) {
-        g.setPaint(new GradientPaint(0, 0, new Color(0x39, 0x10, 0x4A),
-                ANCHO, ALTO, Estilo.FONDO));
-        g.fillRect(0, 0, ANCHO, ALTO);
-
-        g.setColor(new Color(0xFF, 0xE0, 0x7A, 18));
-        g.setStroke(new BasicStroke(1.4f));
-        g.drawOval(-190, 365, 420, 420);
-        g.drawOval(-150, 405, 340, 340);
-        g.drawOval(1030, -185, 390, 390);
-        g.drawOval(1070, -145, 310, 310);
-
-        g.setColor(new Color(0x12, 0x07, 0x1B, 205));
+        // Fondo "Noche de Parchís": lo pinta PanelDiseno
+        g.setColor(new Color(0x2A, 0x10, 0x33, 190));
         g.fill(new RoundRectangle2D.Double(12, 20, 184, 636, 28, 28));
-        g.setColor(new Color(0xDE, 0xA5, 0x53, 105));
+        g.setColor(new Color(0xE9, 0xAE, 0x5E, 140));
         g.draw(new RoundRectangle2D.Double(12.5, 20.5, 183, 635, 28, 28));
 
-        g.setPaint(new GradientPaint(218, 125, new Color(0x17, 0x0A, 0x21, 215),
-                1180, 615, new Color(0x0D, 0x05, 0x18, 185)));
+        g.setColor(new Color(0x3B, 0x17, 0x47, 150));
         g.fill(new RoundRectangle2D.Double(218, 125, 964, 487, 32, 32));
-        g.setColor(new Color(0xDE, 0xA5, 0x53, 82));
+        g.setColor(new Color(0xE9, 0xAE, 0x5E, 140));
         g.setStroke(new BasicStroke(1.2f));
         g.draw(new RoundRectangle2D.Double(218.5, 125.5, 963, 486, 32, 32));
 

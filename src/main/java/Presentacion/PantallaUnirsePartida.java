@@ -99,36 +99,19 @@ public class PantallaUnirsePartida extends PanelDiseno {
 
     @Override
     protected void pintarFondo(Graphics2D g) {
-        g.setPaint(new GradientPaint(0, 0, new Color(0x36, 0x0B, 0x48),
-                1200, 675, Estilo.FONDO));
-        g.fillRect(0, 0, 1200, 675);
-
-        g.setColor(new Color(0xE5, 0xB5, 0x60, 28));
-        g.setStroke(new BasicStroke(2f));
-        g.drawOval(-185, 322, 430, 430);
-        g.drawOval(-145, 362, 350, 350);
-        g.drawOval(1010, -170, 390, 390);
-        g.drawOval(1050, -130, 310, 310);
-
-        for (int i = 0; i < 10; i++) {
-            int x = 56 + i * 31;
-            int y = 116 + (i % 3) * 21;
-            g.setColor(new Color(0xFF, 0xE0, 0x7A, 42));
-            g.fillOval(x, y, i % 3 == 0 ? 4 : 2, i % 3 == 0 ? 4 : 2);
-        }
-
+        // Fondo "Noche de Parchís": lo pinta PanelDiseno
         if (mostrandoSalas) {
-            g.setColor(new Color(0x0D, 0x05, 0x19, 170));
+            g.setColor(new Color(0x3B, 0x17, 0x47, 150));
             g.fill(new RoundRectangle2D.Double(310, 166, 580, 426, 28, 28));
-            g.setColor(new Color(0xDE, 0xA5, 0x53, 90));
+            g.setColor(new Color(0xE9, 0xAE, 0x5E, 140));
             g.setStroke(new BasicStroke(1.3f));
             g.draw(new RoundRectangle2D.Double(310.5, 166.5, 579, 425, 28, 28));
             return;
         }
 
-        g.setColor(new Color(0x0D, 0x05, 0x19, 170));
+        g.setColor(new Color(0x3B, 0x17, 0x47, 150));
         g.fill(new RoundRectangle2D.Double(190, 178, 820, 365, 34, 34));
-        g.setColor(new Color(0xDE, 0xA5, 0x53, 105));
+        g.setColor(new Color(0xE9, 0xAE, 0x5E, 140));
         g.setStroke(new BasicStroke(1.4f));
         g.draw(new RoundRectangle2D.Double(190, 178, 820, 365, 34, 34));
 

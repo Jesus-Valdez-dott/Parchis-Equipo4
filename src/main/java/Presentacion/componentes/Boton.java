@@ -82,44 +82,74 @@ public class Boton extends JButton implements Escalable {
         setFont(negrita ? Estilo.fuenteNegrita(t) : Estilo.fuenteTexto(t));
     }
 
+    /**
+     * Estilo "Noche de Parchís": las acciones principales (antes verde, azul o tan)
+     * se pintan como el botón dorado de Inicio; las de cancelar/rechazar o sin
+     * seleccionar (antes rojo u oscuro) como el botón de contorno dorado.
+     */
+    private boolean esPrincipal() {
+        return fondo != null && (fondo.equals(Estilo.VERDE) || fondo.equals(Estilo.AZUL)
+                || fondo.equals(Estilo.TAN) || fondo.equals(Estilo.DORADO) || fondo.equals(Estilo.DORADO_CLARO));
+    }
+
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = (Graphics2D) g0.create();
         Estilo.suavizar(g);
         if (!isEnabled()) {
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.55f));
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f));
         }
-        double margen = brillo != null ? 4 * escala : 0;
-        double w = getWidth() - 2 * margen, h = getHeight() - 2 * margen;
-        double r = radioDiseno == PILDORA ? h : radioDiseno * 2 * escala;
+        boolean principal = esPrincipal();
+        boolean presionado = getModel().isPressed() && isEnabled();
+        boolean encima = getModel().isRollover() && isEnabled();
+        double margen = Math.max(3, 4 * escala);
+        double bisel = principal ? Math.max(2, 3 * escala) : 0;
+        double desp = presionado ? bisel * 0.6 : 0;
+        double w = getWidth() - 2 * margen;
+        double h = getHeight() - 2 * margen - bisel;
+        double r = radioDiseno == PILDORA ? h : Math.min(h, Math.max(radioDiseno * 2 * escala, h * 0.7));
 
-        if (brillo != null) {
+        if (brillo != null && isEnabled()) {
             for (int i = 3; i >= 1; i--) {
-                g.setColor(new Color(brillo.getRed(), brillo.getGreen(), brillo.getBlue(), 35));
+                g.setColor(new Color(Estilo.DORADO.getRed(), Estilo.DORADO.getGreen(), Estilo.DORADO.getBlue(), 28));
                 double e = margen * i / 3.0;
-                g.fill(new RoundRectangle2D.Double(margen - e, margen - e, w + 2 * e, h + 2 * e, r + e, r + e));
+                g.fill(new RoundRectangle2D.Double(margen - e, margen - e, w + 2 * e, h + bisel + 2 * e, r + e, r + e));
             }
         }
-        Color c = fondo;
-        if (getModel().isPressed()) {
-            c = c.darker();
-        } else if (getModel().isRollover() && isEnabled()) {
-            c = aclarar(c);
+
+        RoundRectangle2D forma = new RoundRectangle2D.Double(margen, margen + desp, w, h, r, r);
+        Color colorLetra;
+        if (principal) {
+            g.setColor(new Color(0, 0, 0, 90));
+            g.fill(new RoundRectangle2D.Double(margen, margen + bisel + 1, w, h, r, r));
+            g.setColor(presionado ? Estilo.DORADO_OSCURO.darker() : Estilo.DORADO_OSCURO);
+            g.fill(new RoundRectangle2D.Double(margen, margen + bisel, w, h, r, r));
+            Color arriba = presionado ? Estilo.DORADO : encima ? new Color(0xFF, 0xDB, 0x9B) : Estilo.DORADO_CLARO;
+            Color abajo = presionado ? Estilo.DORADO_OSCURO : Estilo.DORADO;
+            g.setPaint(new java.awt.GradientPaint(0, (float) forma.getY(), arriba,
+                    0, (float) (forma.getY() + h), abajo));
+            g.fill(forma);
+            g.setColor(new Color(255, 255, 255, 70));
+            g.setStroke(new BasicStroke(1.1f));
+            g.draw(forma);
+            colorLetra = Estilo.TEXTO_SOBRE_DORADO;
+        } else {
+            g.setColor(presionado ? new Color(0xE9, 0xAE, 0x5E, 65)
+                    : encima ? new Color(0xE9, 0xAE, 0x5E, 38) : new Color(0x26, 0x0E, 0x2E, 150));
+            g.fill(forma);
+            g.setColor(encima ? Estilo.DORADO_CLARO : Estilo.DORADO);
+            g.setStroke(new BasicStroke((float) Math.max(1.5, 2 * escala)));
+            g.draw(forma);
+            colorLetra = Estilo.CREMA;
         }
-        RoundRectangle2D forma = new RoundRectangle2D.Double(margen, margen, w, h, r, r);
-        g.setColor(c);
-        g.fill(forma);
-        g.setColor(new Color(0, 0, 0, 40));
-        g.setStroke(new BasicStroke(1f));
-        g.draw(forma);
 
         String t = getText();
         Font f = Estilo.paraTexto(getFont(), t);
         g.setFont(f);
         FontMetrics fm = g.getFontMetrics();
-        g.setColor(colorTexto);
+        g.setColor(colorLetra);
         g.drawString(t, (float) ((getWidth() - fm.stringWidth(t)) / 2.0),
-                (float) ((getHeight() - fm.getHeight()) / 2.0 + fm.getAscent()));
+                (float) (forma.getY() + (h - fm.getHeight()) / 2.0 + fm.getAscent()));
         g.dispose();
     }
 

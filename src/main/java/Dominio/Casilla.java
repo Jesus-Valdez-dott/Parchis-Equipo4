@@ -14,7 +14,7 @@ class Casilla {
     static final int CAPACIDAD = 2;
 
     private final int id;
-    private final boolean segura;
+    private boolean segura;
     private final List<Ficha> fichasOcupantes;
 
     public Casilla(int id, boolean segura) {
@@ -29,6 +29,11 @@ class Casilla {
 
     public boolean isSegura() {
         return segura;
+    }
+
+    /** Solo lo usa el Tablero al configurar el número de salida. */
+    void setSegura(boolean segura) {
+        this.segura = segura;
     }
 
     public List<Ficha> getFichasOcupantes() {
