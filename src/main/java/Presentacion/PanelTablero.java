@@ -1,7 +1,10 @@
 package Presentacion;
 
+import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.RadialGradientPaint;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
@@ -80,6 +83,8 @@ public class PanelTablero extends JPanel {
     private Map<Integer, String> salidas = SALIDAS_POR_DEFECTO;
     private long inicioAnimacion;
     private Timer temporizadorAnimacion;
+    /** Repinta el halo de las fichas que se pueden mover. */
+    private Timer temporizadorPulso;
 
     // Dónde quedó dibujada cada ficha (para detectar clics)
     private final Map<String, Ellipse2D> fichasDibujadas = new HashMap<>();
@@ -87,17 +92,38 @@ public class PanelTablero extends JPanel {
 
     public PanelTablero() {
         setOpaque(false);
-        addMouseListener(new MouseAdapter() {
+        MouseAdapter raton = new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                for (Map.Entry<String, Ellipse2D> f : fichasDibujadas.entrySet()) {
-                    if (f.getValue().contains(e.getPoint()) && fichasSeleccionables.contains(f.getKey())) {
-                        alSeleccionarFicha.accept(f.getKey());
-                        return;
-                    }
+                String id = fichaMovibleEn(e.getPoint());
+                if (id != null) {
+                    alSeleccionarFicha.accept(id);
                 }
             }
-        });
+
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                setCursor(Cursor.getPredefinedCursor(fichaMovibleEn(e.getPoint()) != null
+                        ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+            }
+        };
+        addMouseListener(raton);
+        addMouseMotionListener(raton);
+    }
+
+    /** Ficha que se puede mover bajo el punto (el halo también cuenta), o null. */
+    private String fichaMovibleEn(Point2D punto) {
+        for (Map.Entry<String, Ellipse2D> f : fichasDibujadas.entrySet()) {
+            if (!fichasSeleccionables.contains(f.getKey())) {
+                continue;
+            }
+            Ellipse2D c = f.getValue();
+            double radio = c.getWidth() / 2 * 1.25;
+            if (punto.distance(c.getCenterX(), c.getCenterY()) <= radio) {
+                return f.getKey();
+            }
+        }
+        return null;
     }
 
     public void setAlSeleccionarFicha(Consumer<String> accion) {
@@ -161,6 +187,7 @@ public class PanelTablero extends JPanel {
             });
             temporizadorAnimacion.start();
         }
+        actualizarPulso();
         repaint();
     }
     
@@ -579,6 +606,8 @@ public class PanelTablero extends JPanel {
         }
 
         double r = u * 0.4;
+        List<FichaADibujar> debajo = new ArrayList<>();
+        List<FichaADibujar> encima = new ArrayList<>();
         for (List<String> grupo : porLugar.values()) {
             for (int i = 0; i < grupo.size(); i++) {
                 String id = grupo.get(i);
@@ -596,28 +625,156 @@ public class PanelTablero extends JPanel {
                     p = puntoAnimado(id, color, posicionAnterior, posicion, i, grupo.size(), progreso);
                 }
                 double rf = posiciones.get(id) < 0 ? radioEnBase() : r;
-                Ellipse2D circ = new Ellipse2D.Double(p.getX() - rf, p.getY() - rf, 2 * rf, 2 * rf);
-                fichasDibujadas.put(id, circ);
-
+                fichasDibujadas.put(id, new Ellipse2D.Double(p.getX() - rf, p.getY() - rf, 2 * rf, 2 * rf));
                 boolean seleccionable = fichasSeleccionables.contains(id);
-                if (seleccionable) {
-                    double rh = rf * 1.45;
-                    g.setColor(new Color(0, 0, 0, 90));
-                    g.fill(new Ellipse2D.Double(p.getX() - rh, p.getY() - rh, 2 * rh, 2 * rh));
-                }
-                g.setColor(colorDe(color));
-                g.fill(circ);
-                g.setColor(seleccionable ? Color.WHITE : Color.BLACK);
-                g.setStroke(new BasicStroke((float) (seleccionable ? Math.max(2, u * 0.12) : 1.2)));
-                g.draw(circ);
-
-                String num = id.substring(id.lastIndexOf('F') + 1);
-                g.setFont(getFont().deriveFont(Font.BOLD, (float) (u * 0.45)));
-                FontMetrics fm = g.getFontMetrics();
-                g.setColor(textoSobre(colorDe(color)));
-                g.drawString(num, (float) (p.getX() - fm.stringWidth(num) / 2.0), (float) (p.getY() + fm.getAscent() / 2.8));
+                FichaADibujar f = new FichaADibujar(id, color, p, rf, seleccionable);
+                (seleccionable ? encima : debajo).add(f);
             }
         }
+
+        // Las que se pueden mover van encima para que nada las tape.
+        String duenoEnTurno = fichasSeleccionables.isEmpty() ? null : dueno(fichasSeleccionables.get(0));
+        double pulso = 0.5 + 0.5 * Math.sin((System.nanoTime() / 1e9) * 2 * Math.PI / 1.1);
+        for (FichaADibujar f : debajo) {
+            // Mientras eliges, tus fichas que no pueden moverse se ven apagadas.
+            boolean apagada = duenoEnTurno != null && duenoEnTurno.equals(dueno(f.id));
+            dibujarFicha(g, f, false, apagada, pulso);
+        }
+        for (FichaADibujar f : encima) {
+            dibujarFicha(g, f, true, false, pulso);
+        }
+    }
+
+    /** Datos de una ficha ya ubicada, para dibujarla en el orden correcto. */
+    private static final class FichaADibujar {
+        final String id;
+        final String color;
+        final Point2D centro;
+        final double radio;
+        final boolean seleccionable;
+
+        FichaADibujar(String id, String color, Point2D centro, double radio, boolean seleccionable) {
+            this.id = id;
+            this.color = color;
+            this.centro = centro;
+            this.radio = radio;
+            this.seleccionable = seleccionable;
+        }
+    }
+
+    /**
+     * Ficha con volumen: sombra, cuerpo con degradado, borde, disco central con
+     * el número y un brillo. Las que se pueden mover llevan un halo dorado que
+     * late y un anillo; las propias que no se pueden mover se ven apagadas.
+     */
+    private void dibujarFicha(Graphics2D g0, FichaADibujar f, boolean seleccionable,
+            boolean apagada, double pulso) {
+        Graphics2D g = (Graphics2D) g0.create();
+        double cx = f.centro.getX(), cy = f.centro.getY(), r = f.radio;
+        Color base = colorDe(f.color);
+        if (apagada) {
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f));
+        }
+
+        if (seleccionable) {
+            double rh = r * (1.75 + 0.35 * pulso);
+            g.setPaint(new RadialGradientPaint(new Point2D.Double(cx, cy), (float) rh,
+                    new float[]{0.45f, 1f},
+                    new Color[]{new Color(0xFF, 0xD7, 0x4A, 150 + (int) (90 * pulso)), new Color(0xFF, 0xD7, 0x4A, 0)}));
+            g.fill(circulo(cx, cy, rh));
+        }
+
+        // Sombra
+        g.setColor(new Color(0, 0, 0, 85));
+        g.fill(circulo(cx + r * 0.08, cy + r * 0.2, r));
+
+        // Cuerpo con volumen
+        g.setPaint(new RadialGradientPaint(new Point2D.Double(cx - r * 0.35, cy - r * 0.4), (float) (r * 1.6),
+                new float[]{0f, 0.55f, 1f},
+                new Color[]{mezclar(base, Color.WHITE, 0.45), base, mezclar(base, Color.BLACK, 0.35)}));
+        g.fill(circulo(cx, cy, r));
+        g.setColor(mezclar(base, Color.BLACK, 0.55));
+        g.setStroke(new BasicStroke((float) Math.max(1.2, r * 0.1)));
+        g.draw(circulo(cx, cy, r));
+
+        // Disco central hundido con el número
+        double ri = r * 0.6;
+        g.setPaint(new RadialGradientPaint(new Point2D.Double(cx + ri * 0.3, cy + ri * 0.35), (float) (ri * 1.5),
+                new float[]{0f, 1f},
+                new Color[]{mezclar(base, Color.WHITE, 0.2), mezclar(base, Color.BLACK, 0.15)}));
+        g.fill(circulo(cx, cy, ri));
+        g.setColor(new Color(0, 0, 0, 70));
+        g.setStroke(new BasicStroke((float) Math.max(0.8, r * 0.06)));
+        g.draw(circulo(cx, cy, ri));
+
+        // Brillo
+        g.setColor(new Color(255, 255, 255, 110));
+        g.fill(new Ellipse2D.Double(cx - r * 0.62, cy - r * 0.78, r * 0.75, r * 0.42));
+
+        String num = f.id.substring(f.id.lastIndexOf('F') + 1);
+        g.setFont(getFont().deriveFont(Font.BOLD, (float) (r * 1.0)));
+        FontMetrics fm = g.getFontMetrics();
+        g.setColor(textoSobre(base));
+        g.drawString(num, (float) (cx - fm.stringWidth(num) / 2.0), (float) (cy + fm.getAscent() / 2.8));
+
+        if (seleccionable) {
+            // Anillo dorado que late alrededor de la ficha
+            double ra = r * (1.2 + 0.12 * pulso);
+            g.setColor(new Color(0x5A, 0x3A, 0x00, 160));
+            g.setStroke(new BasicStroke((float) Math.max(3, r * 0.3)));
+            g.draw(circulo(cx, cy, ra));
+            g.setColor(new Color(0xFF, 0xD7, 0x4A));
+            g.setStroke(new BasicStroke((float) Math.max(2, r * 0.18)));
+            g.draw(circulo(cx, cy, ra));
+
+            // Flecha dorada que rebota encima: "esta se puede mover"
+            double ancho = r * 1.35;
+            double alto = r * 1.05;
+            double punta = cy - ra - r * 0.1 - r * 0.45 * pulso;
+            Path2D flecha = new Path2D.Double();
+            flecha.moveTo(cx, punta);
+            flecha.lineTo(cx - ancho / 2, punta - alto);
+            flecha.lineTo(cx + ancho / 2, punta - alto);
+            flecha.closePath();
+            g.setColor(new Color(0xFF, 0xD7, 0x4A));
+            g.fill(flecha);
+            g.setColor(new Color(0x5A, 0x3A, 0x00));
+            g.setStroke(new BasicStroke((float) Math.max(1.2, r * 0.1), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.draw(flecha);
+        }
+        g.dispose();
+    }
+
+    private static Ellipse2D circulo(double cx, double cy, double r) {
+        return new Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r);
+    }
+
+    private static Color mezclar(Color a, Color b, double t) {
+        return new Color(
+                (int) Math.round(a.getRed() + (b.getRed() - a.getRed()) * t),
+                (int) Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * t),
+                (int) Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * t));
+    }
+
+    /** Mientras haya fichas para elegir, el tablero se repinta para que el halo lata. */
+    private void actualizarPulso() {
+        boolean hay = !fichasSeleccionables.isEmpty();
+        if (hay && temporizadorPulso == null) {
+            temporizadorPulso = new Timer(33, e -> repaint());
+            temporizadorPulso.start();
+        } else if (!hay && temporizadorPulso != null) {
+            temporizadorPulso.stop();
+            temporizadorPulso = null;
+        }
+    }
+
+    @Override
+    public void removeNotify() {
+        if (temporizadorPulso != null) {
+            temporizadorPulso.stop();
+            temporizadorPulso = null;
+        }
+        super.removeNotify();
     }
 
     private Point2D puntoAnimado(String id, String color, int inicio, int fin,

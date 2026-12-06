@@ -77,24 +77,26 @@ public class VistaPreviaTablero extends JPanel {
         g.draw(new RoundRectangle2D.Double(4, 4, w - 8, h - 8, Tema.RADIO_TARJETA, Tema.RADIO_TARJETA));
 
         // Título superior y dado de salida
-        g.setFont(Tema.etiqueta());
+        double s = Presentacion.estilo.Escalador.factorDe(this); // crece con la ventana
+        g.setFont(Tema.etiqueta().deriveFont((float) (Tema.etiqueta().getSize2D() * s)));
         g.setColor(Tema.TEXTO_CLARO);
-        g.drawString("Vista previa del tablero", 22, 34);
-        IconosJuego.dibujarDado(g, w - 58, 16, 36, dadoSalida, Tema.DORADO_HOVER, Tema.TEXTO_OSC);
+        g.drawString("Vista previa del tablero", (int) (22 * s), (int) (34 * s));
+        int dado = (int) Math.round(36 * s);
+        IconosJuego.dibujarDado(g, w - (int) (22 * s) - dado, (int) (16 * s), dado, dadoSalida, Tema.DORADO_HOVER, Tema.TEXTO_OSC);
 
         // Área cuadrada del mini tablero
-        int tamTablero = Math.min(w - 48, h - 118);
+        int tamTablero = (int) Math.min(w - 48 * s, h - 118 * s);
         int tx = (w - tamTablero) / 2;
-        int ty = 64;
+        int ty = (int) (64 * s);
 
         dibujarTablero(g, tx, ty, tamTablero);
 
         // Pie informativo
         String pie = fichas + " fichas · " + seguras + " seguras por ala · sale con " + dadoSalida;
-        g.setFont(Tema.ayuda());
+        g.setFont(Tema.ayuda().deriveFont((float) (Tema.ayuda().getSize2D() * s)));
         FontMetrics fm = g.getFontMetrics();
         g.setColor(Tema.DORADO_HOVER);
-        g.drawString(pie, (w - fm.stringWidth(pie)) / 2, h - 22);
+        g.drawString(pie, (w - fm.stringWidth(pie)) / 2, h - (int) (22 * s));
 
         g.dispose();
     }

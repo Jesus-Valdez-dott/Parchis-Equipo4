@@ -1,5 +1,6 @@
 package com.parchis.presentacion.ui;
 
+import Presentacion.estilo.Escalador;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -94,7 +95,15 @@ public class TarjetaOpcion extends JPanel {
             centro.add(Box.createVerticalStrut(6));
             centro.add(extraInferior);
         }
-        add(centro, BorderLayout.CENTER);
+        // Centrado vertical: si la tarjeta crece, el texto queda a media altura
+        JPanel envolturaCentro = new JPanel(new GridBagLayout());
+        envolturaCentro.setOpaque(false);
+        GridBagConstraints gbcCentro = new GridBagConstraints();
+        gbcCentro.weightx = 1.0;
+        gbcCentro.fill = GridBagConstraints.HORIZONTAL;
+        gbcCentro.anchor = GridBagConstraints.WEST;
+        envolturaCentro.add(centro, gbcCentro);
+        add(envolturaCentro, BorderLayout.CENTER);
 
         // Derecha: Stepper centrado verticalmente
         JPanel panelStepper = new JPanel(new GridBagLayout());
@@ -147,19 +156,23 @@ public class TarjetaOpcion extends JPanel {
         g.setStroke(new BasicStroke(hover ? 1.8f : 1.1f));
         g.draw(new RoundRectangle2D.Double(2, 2 + offsetY, w - 4, h - 6, Tema.RADIO_TARJETA, Tema.RADIO_TARJETA));
 
-        // Ícono grande izquierdo
-        int ix = 18;
-        int iy = (h - 38) / 2 + offsetY;
+        // Ícono grande izquierdo (crece con la ventana igual que el resto)
+        double s = Escalador.factorDe(this);
+        int ix = getInsets().left;
+        int lado = (int) Math.round(38 * s);
+        int iy = (h - lado) / 2 + offsetY;
         g.setColor(new Color(Tema.DORADO.getRed(), Tema.DORADO.getGreen(), Tema.DORADO.getBlue(), 34));
-        g.fill(new RoundRectangle2D.Double(ix, iy, 38, 38, 12, 12));
+        g.fill(new RoundRectangle2D.Double(ix, iy, lado, lado, 12 * s, 12 * s));
 
+        int margen = (int) Math.round(7 * s);
+        int icono = lado - 2 * margen;
         if (tipoIcono == IconosJuego.Tipo.DADO) {
             Graphics2D gDado = (Graphics2D) g.create();
-            gDado.rotate(anguloDado, ix + 19.0, iy + 19.0);
-            IconosJuego.dibujarDado(gDado, ix + 7, iy + 7, 24, valorDadoIcono, Tema.DORADO_HOVER, Tema.TEXTO_OSC);
+            gDado.rotate(anguloDado, ix + lado / 2.0, iy + lado / 2.0);
+            IconosJuego.dibujarDado(gDado, ix + margen, iy + margen, icono, valorDadoIcono, Tema.DORADO_HOVER, Tema.TEXTO_OSC);
             gDado.dispose();
         } else {
-            IconosJuego.dibujar(g, tipoIcono, ix + 7, iy + 7, 24, Tema.DORADO_HOVER);
+            IconosJuego.dibujar(g, tipoIcono, ix + margen, iy + margen, icono, Tema.DORADO_HOVER);
         }
 
         g.dispose();
