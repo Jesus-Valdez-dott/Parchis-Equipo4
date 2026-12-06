@@ -3,10 +3,12 @@ package Dominio;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Entidad raíz de la partida.
@@ -35,6 +37,7 @@ public class Juego {
     private String idGanador;
     private final int capacidadJugadores;
     private SolicitudInicio solicitudInicio;   // solo existe mientras se espera el inicio
+    private final Set<String> abandonados = new HashSet<>();   // salieron a media partida
 
     public Juego(String idPartida) {
         this(idPartida, 4, 4, 3);
@@ -172,7 +175,8 @@ public class Juego {
 
     /**
      * Tabla de posiciones final (CU Finalizar partida): idJugador -> casillas
-     * faltantes, ordenada de menor a mayor (el ganador primero).
+     * faltantes, ordenada de menor a mayor (el ganador primero). Quienes
+     * abandonaron la partida quedan al final.
      */
     public Map<String, Integer> calcularTablaPosiciones() {
         Map<String, Integer> puntajes = new LinkedHashMap<>();
@@ -184,7 +188,14 @@ public class Juego {
             puntajes.put(jugador.getIdJugador(), faltantes);
         }
         List<Map.Entry<String, Integer>> lista = new ArrayList<>(puntajes.entrySet());
-        Collections.sort(lista, Map.Entry.comparingByValue());
+        Collections.sort(lista, (a, b) -> {
+            boolean aSalio = abandonados.contains(a.getKey());
+            boolean bSalio = abandonados.contains(b.getKey());
+            if (aSalio != bSalio) {
+                return aSalio ? 1 : -1;
+            }
+            return Integer.compare(a.getValue(), b.getValue());
+        });
         Map<String, Integer> ordenado = new LinkedHashMap<>();
         for (Map.Entry<String, Integer> e : lista) {
             ordenado.put(e.getKey(), e.getValue());
@@ -223,7 +234,14 @@ public class Juego {
         return true;
     }
 
+    /**
+     * En el lobby quita al jugador de la sala. Con la partida en curso lo marca
+     * como abandonado (ver abandonarPartida).
+     */
     public boolean retirarJugadorDesconectado(String idJugador) {
+        if (estado == EstadoJuego.EN_CURSO) {
+            return abandonarPartida(idJugador);
+        }
         if (estado != EstadoJuego.ESPERANDO_JUGADORES || idJugador == null) {
             return false;
         }
@@ -235,6 +253,47 @@ public class Juego {
         ordenTurnos.remove(jugador);
         tablero.retirarFichas(jugador.obtenerFichas());
         return true;
+    }
+
+    /**
+     * El jugador sale a media partida: deja de tener turnos y sus fichas del
+     * tablero regresan a su base para no estorbar. Sigue en la lista de jugadores
+     * para la tabla de posiciones, donde queda al final. Si solo queda un
+     * jugador, ese gana y la partida termina.
+     */
+    private boolean abandonarPartida(String idJugador) {
+        Jugador jugador = buscarJugador(idJugador);
+        int indice = ordenTurnos.indexOf(jugador);
+        if (jugador == null || indice < 0) {
+            return false;
+        }
+        boolean eraSuTurno = indice == indiceJugadorActual;
+        ordenTurnos.remove(indice);
+        abandonados.add(idJugador);
+        for (Ficha ficha : jugador.obtenerFichas()) {
+            if ("ACTIVA".equals(ficha.getEstado())) {
+                tablero.capturarFicha(ficha.getIdFicha());
+            }
+        }
+
+        if (ordenTurnos.size() == 1) {
+            finalizar(ordenTurnos.get(0).getIdJugador());
+            return true;
+        }
+        if (indice < indiceJugadorActual) {
+            indiceJugadorActual--;          // el jugador en turno no cambia
+        } else if (eraSuTurno) {
+            // El turno pasa a quien seguía (ahora ocupa el mismo índice).
+            turno.cancelarTurno();
+            opciones.clear();
+            indiceJugadorActual = indiceJugadorActual % ordenTurnos.size();
+            turno.habilitarLanzamiento();
+        }
+        return true;
+    }
+
+    public boolean abandonoPartida(String idJugador) {
+        return abandonados.contains(idJugador);
     }
 
     public void iniciar() {
