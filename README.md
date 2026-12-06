@@ -54,7 +54,7 @@ En NetBeans, los argumentos se configuran en *Project Properties → Run → Arg
 ### Cómo se desarrolla un turno
 
 - El jugador en turno lanza el dado. Si ninguna ficha puede usar la tirada, la acción se pierde y pasa el turno; si saca 6, vuelve a lanzar después de resolver el movimiento posible.
-- El jugador elige una ficha legal resaltada. Las fichas en base solo salen cuando la tirada coincide con el número de salida configurado.
+- El jugador elige una ficha legal; las que se pueden mover aparecen resaltadas. Las fichas en base solo salen cuando la tirada coincide con el número de salida configurado.
 - Una ficha recorre el perímetro, entra a su pasillo de color y debe alcanzar la meta con el conteo exacto. Si el movimiento excede la meta, rebota hacia atrás.
 - Caer en una casilla segura impide capturas. En una casilla no segura se captura una ficha rival si es la única ocupante; vuelve a su base y quien capturó recibe un bono de 20 casillas, que debe avanzar con esa misma ficha si puede.
 - Llegar exactamente a la meta da un bono de 10 casillas para otra ficha. Las acciones de bono se resuelven antes de terminar el turno; si ninguna ficha puede aprovecharlas, se pierden.
@@ -62,7 +62,13 @@ En NetBeans, los argumentos se configuran en *Project Properties → Run → Arg
 - El tercer 6 consecutivo cancela el turno y devuelve a la base la última ficha que se movió durante la secuencia, si hubo una.
 - Los eventos relevantes (tirada, salida, captura, bonos, barrera, meta y victoria) viajan junto con el estado confirmado y se muestran a todos los participantes. Los movimientos del tablero y la clasificación final tienen animaciones.
 
-El tablero tiene 68 casillas en el recorrido común, cuatro salidas (amarillo 5, azul 22, rojo 39 y verde 56) y un pasillo final de 7 casillas por color. Por defecto, las casillas seguras son 5, 12, 17, 22, 29, 34, 39, 46, 51, 56, 63 y 68; la cantidad configurable por ala cambia cuáles se consideran seguras.
+### Tablero
+
+- 68 casillas en el recorrido común, divididas en cuatro alas de 17 (amarillo 1–17, azul 18–34, rojo 35–51, verde 52–68), y un pasillo final de 7 casillas por color.
+- **La salida depende del dado configurado:** con salir con *N*, la salida de cada color es la casilla *N* de su ala. Con el valor predeterminado (5) las salidas son amarillo 5, azul 22, rojo 39 y verde 56. El tablero pinta la salida de cada color con los puntos de ese número del dado.
+- **Casillas seguras:** la salida siempre es la primera segura de su ala; las demás se toman en orden de las posiciones 12, 17, 1, 8… del ala hasta completar las configuradas. Con los valores predeterminados son 5, 12, 17, 22, 29, 34, 39, 46, 51, 56, 63 y 68. Se marcan con una estrella dorada.
+- Las entradas a los pasillos no cambian: amarillo 68, azul 17, rojo 34 y verde 51.
+- Posiciones que usa `obtenerPosiciones()`: `-1` base · `1..68` casilla · `69..75` pasillo · `76` meta.
 
 ## Capas (diagrama "1. Componentes - arquitectura en capas")
 
@@ -103,34 +109,25 @@ su controlador y modelo de presentación con el controlador de aplicación y la 
 - `VentanaParchis.mostrar(pantalla)` cambia la pantalla que se ve.
 - Para verlas sin jugar: ejecutar `com.mycompany.parchis.VistaPreviaPantallas` (clic derecho → Run File).
 - Los componentes reutilizables están en `Presentacion.componentes` y los colores/fuentes en `Presentacion.estilo.Estilo`.
-- Todo se dibuja en coordenadas del storyboard (1200 × 675) y se escala con la ventana.
-- **Avatares:** por ahora son dibujos de ejemplo. Para usar imágenes, poner `avatar1.png` ... `avatar12.png` en
-  `src/main/resources/avatares/` (cuadradas; se recortan en círculo solas).
+- Las pantallas se diseñaron para el tamaño del storyboard (1200 × 675); el tablero se adapta al tamaño de la ventana.
+- **Avatares:** son las imágenes `avatar1.png` ... `avatar12.png` de `src/main/resources/avatares/`, recortadas en círculo.
+  Si falta alguna, se dibuja un avatar de ejemplo en su lugar.
 - **Fuentes:** Lilita One (títulos) y Roboto (texto), libres (licencia OFL), en `src/main/resources/fuentes/`.
 
 ## Estado de la red
 `PantallaUnirsePartida` recoge la IP y el puerto; `ControladorUnirsePartida` conserva el estado de presentación y delega en `Aplicacion.ControlUnirsePartida`. La solicitud TCP incluye el nombre y el avatar del perfil local. El Host valida la sala y registra el avatar de forma autoritativa; si ya está ocupado, el cliente recibe el rechazo y puede seleccionar otro avatar en el aviso y reintentar sin volver a ingresar la conexión. Al aceptar, el cliente pasa a la sala de espera; si un peer registrado se desconecta mientras la sala espera jugadores, el Host lo elimina del roster y actualiza el lobby.
 
-El menú solicita la IP y el puerto del Host; no hay descubrimiento automático de salas. El modo `demo` también usa TCP real sobre `localhost`, igual que dos equipos separados.
-
 ## P2P (diagrama "2. Componentes - P2P")
 - Estrella: el Host abre un `ServerSocket`; hasta 3 peers se conectan a él por TCP.
 - `Aplicacion.ControlUnirsePartida` procesa los mensajes de unión y delega otros mensajes a `GestorJuego`; `GestorRed` implementa `IGestorRed`.
 - Solo el Host tiene `FachadaPartida` (estado oficial). Los demás guardan la última instantánea en su `ModeloPresentacion`.
-- El Host admite hasta 4 jugadores en total; el cliente ingresa la IP y el puerto y ve la aceptación o el motivo del rechazo.
-- La pantalla de unión presenta el resultado de esta solicitud; el intercambio de estados de juego corresponde a los flujos de partida.
-
-### Recorrido de una acción de juego
-
-1. La vista envía la intención al `ControladorJuego`. Este consulta al `ModeloPresentacion` para dar una respuesta local inmediata, pero esa comprobación no reemplaza la del Host.
-2. `GestorJuego` crea una solicitud con un identificador único, el jugador, la acción, la ficha (si aplica) y la versión local del estado. El cliente la manda por TCP; si la acción viene del jugador Host, se procesa directamente en ese equipo.
-3. El `GestorJuego` del Host evita solicitudes duplicadas y llama a `FachadaPartida`. La fachada valida turno, versión, fase y reglas; si acepta, aplica el cambio y aumenta la versión. Una versión desactualizada o acción inválida se rechaza sin modificar el tablero.
-4. En una acción aceptada, el Host envía a todos los clientes una `ConfirmacionAccion` con una instantánea completa `EstadoPartidaDTO`: dado, jugador actual, fichas y posiciones, jugadores, resultado, estado de la partida y mensaje del evento. El propio Host aplica esa misma instantánea.
-5. Cada cliente aplica solo estados con una versión mayor a la que ya tiene, actualiza su modelo y notifica a las pantallas observadoras. Los avisos de rechazo se devuelven únicamente al jugador que hizo esa solicitud.
+- El Host admite hasta 4 jugadores en total.
 
 La conexión usa objetos de mensaje serializados sobre TCP. Cada conexión tiene un hilo lector; las actualizaciones de interfaz se llevan al hilo de eventos de Swing. No hay un servicio central ni una base de datos: el Host es la única autoridad mientras dura la partida.
 
 ## Flujo del CU Ejecutar turno
+El `ModeloPresentacion` da una respuesta local inmediata, pero solo el Host decide. Cada acción lleva un identificador único y la versión del estado que vio el jugador; el Host rechaza duplicados, versiones viejas y jugadas ilegales sin tocar el tablero. Al aceptar, difunde una instantánea completa (`EstadoPartidaDTO`) y cada peer solo aplica versiones más nuevas que la suya.
+
 **Diagrama 3 (Petición):** clic → `PantallaPartida` → `ControladorJuego.solicitarAccion` → `ModeloPresentacion.validarAccion`
 (si falla: `registrarAviso`) → `GestorJuego.solicitarAccion` → crea `Solicitud(idSolicitud, versión)` → `GestorRed.transmitirEvento` → Host.
 
@@ -153,7 +150,6 @@ Usa el mismo camino P2P que Ejecutar turno, con dos acciones nuevas: `SOLICITAR_
 - Con 4 inscritos la partida inicia sola.
 - Si alguien se une mientras hay una solicitud, se reinician las confirmaciones (solo queda confirmado el solicitante).
 - Los turnos van en orden de entrada: el Host primero, luego el segundo en unirse, y así (`asignarTurnosPorOrdenDeEntrada`).
-- Cada confirmación del Host incluye el mensaje de la regla aplicada (tiradas, capturas, bonos, barreras y meta), por lo que todos los peers ven el mismo evento. Los movimientos de fichas y la clasificación final se presentan con animaciones.
 
 **Flujo:**
 - **SD-01 (petición):** INICIAR PARTIDA → `PantallaLobby.solicitarInicio` → `ControladorJuego.solicitarAccion(SOLICITAR_INICIO)` →
@@ -166,23 +162,7 @@ Usa el mismo camino P2P que Ejecutar turno, con dos acciones nuevas: `SOLICITAR_
   - Cada peer recibe el estado nuevo, y `ControladorJuego.actualizarEstado` ve el cambio a `EN_CURSO` y llama a `NavegadorPantallas.mostrarPartida()`.
 - **SD-04 (alguien se une):** `FachadaPartida.inscribirJugador` → `Juego.agregarJugador`, que reinicia las confirmaciones o inicia con 4 jugadores.
 
-**Lobby:**
-- Muestra a los inscritos en orden de entrada, con "LISTO" en quienes ya confirmaron.
-- INICIAR PARTIDA solo se habilita si se puede pedir el inicio.
-- A quien falta confirmar le aparece el aviso "X quiere iniciar la partida" con "Confirmar".
-- Abajo se dice de quién falta la confirmación.
-
-**Para el CU Unirse a partida:**
-- La unión registra nombre, color y avatar antes de difundir el nuevo estado; con cuatro jugadores se inicia automáticamente.
-- La creación de sala aplica el número de fichas, casillas seguras por ala y dado de salida elegidos en Configuración.
-- Al finalizar, el Host difunde la clasificación y cada peer muestra la pantalla de resultados.
+**Lobby:** muestra a los inscritos en orden de entrada con "LISTO" en quienes ya confirmaron; a quien falta le aparece el aviso "X quiere iniciar la partida" con "Confirmar". INICIAR PARTIDA solo se habilita si se puede pedir el inicio.
 
 ## Pruebas
 - No hay pruebas automatizadas en `src/test` todavía. `mvn test` compila el proyecto, pero no ejecuta casos de prueba.
-
-## Tablero (Fig. 1 del documento del juego)
-- Casillas 1–68. Salidas: amarillo 5, azul 22, rojo 39, verde 56.
-- Seguras: 5, 12, 17, 22, 29, 34, 39, 46, 51, 56, 63, 68.
-- Cada ficha avanza 63 casillas desde su salida hasta su entrada (amarillo 68, azul 17, rojo 34, verde 51), recorre su pasillo de 7 casillas y llega a la meta (rebota si se pasa).
-- Posiciones en `obtenerPosiciones()`: `-1` base · `1..68` casilla · `69..75` pasillo · `76` meta.
-- La regla de salida, los bonos por captura/meta, las casillas seguras, las barreras, los seis consecutivos y la victoria están implementados en Dominio; la partida usa el estado del Host como autoridad.
