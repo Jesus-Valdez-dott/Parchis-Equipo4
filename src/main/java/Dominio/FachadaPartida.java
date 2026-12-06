@@ -303,6 +303,26 @@ public class FachadaPartida implements IFachadaPartida {
         return nombreJugador(idJugador) + " sacó " + valor + ".";
     }
 
+    /**
+     * Aviso cuando la ficha se pasa de la meta: avanza hasta el centro y
+     * regresa los pasos que sobran, así que puede quedar adelante, atrás
+     * o en la misma casilla.
+     */
+    private static String textoRebote(String jugador, String tipoAccion, int pasos, int cambio) {
+        String uso = AccionPendiente.BONO_CAPTURA.equals(tipoAccion) ? "usó su bono de captura (20)"
+                : AccionPendiente.BONO_META.equals(tipoAccion) ? "usó su bono de meta (10)"
+                : "usó su " + pasos;
+        String resultado;
+        if (cambio == 0) {
+            resultado = "quedó en la misma casilla";
+        } else if (cambio > 0) {
+            resultado = "avanzó " + cambio + (cambio == 1 ? " casilla" : " casillas");
+        } else {
+            resultado = "retrocedió " + (-cambio) + (cambio == -1 ? " casilla" : " casillas");
+        }
+        return jugador + " " + uso + ", rebotó en la meta y " + resultado + ".";
+    }
+
     /** Mueve una ficha y aplica las reglas correspondientes. */
     private String moverYAplicarReglas(String idJugador, String idFicha) {
         Turno turno = juego.getTurno();
@@ -319,6 +339,8 @@ public class FachadaPartida implements IFachadaPartida {
                 ? tablero.obtenerFichasEnCasilla(ficha.getPosicion()) : List.of();
         boolean rompeBarrera = fichasEnOrigen.size() == 2
                 && fichasEnOrigen.get(0).getColor() == fichasEnOrigen.get(1).getColor();
+        int distanciaInicial = ficha != null ? ficha.getDistanciaRecorrida() : 0;
+        boolean rebota = !saleDeBase && !llegaMeta && distanciaInicial + pasos > Ficha.DISTANCIA_TOTAL_META;
         turno.consumirAccion();
 
         // Captura una ficha rival si corresponde.
@@ -341,6 +363,8 @@ public class FachadaPartida implements IFachadaPartida {
         List<String> eventos = new ArrayList<>();
         if (saleDeBase) {
             eventos.add(nombreJugador(idJugador) + " sacó una ficha de la base.");
+        } else if (rebota) {
+            eventos.add(textoRebote(nombreJugador(idJugador), tipoAccion, pasos, destino - distanciaInicial));
         } else if (AccionPendiente.BONO_CAPTURA.equals(tipoAccion)) {
             eventos.add(nombreJugador(idJugador) + " avanzó 20 casillas con su bono de captura.");
         } else if (AccionPendiente.BONO_META.equals(tipoAccion)) {
