@@ -114,13 +114,19 @@ public class ReglasMovimiento {
     // Capturar ficha
     // ------------------------------------------------------------------
 
-    /** Devuelve la ficha rival única en el destino, salvo que la casilla sea segura. */
+    /**
+     * Devuelve la ficha rival única en el destino, salvo que la casilla sea segura.
+     * Al sacar ficha, devuelve la rival que se come en la salida llena.
+     */
     public String obtenerFichaCapturable(Juego juego, String idFicha, int destino) {
         Ficha ficha = obtenerFichaDelJugador(juego, idFicha);
         if (ficha == null) {
             return null;
         }
         Tablero tablero = juego.getTablero();
+        if ("EN_BASE".equals(ficha.getEstado())) {
+            return tablero.obtenerFichaCapturableEnSalida(idFicha);
+        }
         int casilla = tablero.calcularCasilla(ficha.getColor(), destino);
         if (casilla < 1 || casilla > Ficha.CASILLAS_TABLERO || tablero.esCasillaSegura(casilla)) {
             return null;

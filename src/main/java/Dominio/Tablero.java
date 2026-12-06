@@ -205,7 +205,9 @@ public class Tablero {
             return false;
         }
         if ("EN_BASE".equals(ficha.getEstado())) {
-            return !casilla(obtenerCasillaSalida(ficha.getColor())).estaLlena();
+            // Con la salida llena solo puede salir si se come a un rival que está ahí.
+            return !casilla(obtenerCasillaSalida(ficha.getColor())).estaLlena()
+                    || obtenerFichaCapturableEnSalida(idFicha) != null;
         }
 
         int inicio = ficha.getDistanciaRecorrida();
@@ -239,6 +241,29 @@ public class Tablero {
         if (enPerimetro(casilla)) {
             casilla(casilla).agregarFicha(ficha);
         }
+    }
+
+    /**
+     * Si la ficha está en base y su salida está llena con al menos una ficha rival,
+     * devuelve la rival que llegó al final: esa es la que se come al salir.
+     * La captura en la salida aplica aunque sea casilla segura.
+     */
+    public String obtenerFichaCapturableEnSalida(String idFicha) {
+        Ficha ficha = fichas.get(idFicha);
+        if (ficha == null || !"EN_BASE".equals(ficha.getEstado())) {
+            return null;
+        }
+        Casilla salida = casilla(obtenerCasillaSalida(ficha.getColor()));
+        if (!salida.estaLlena()) {
+            return null;
+        }
+        List<Ficha> ocupantes = salida.getFichasOcupantes();
+        for (int i = ocupantes.size() - 1; i >= 0; i--) {
+            if (ocupantes.get(i).getColor() != ficha.getColor()) {
+                return ocupantes.get(i).getIdFicha();
+            }
+        }
+        return null;
     }
 
     public void sacarFicha(String idFicha) {

@@ -199,10 +199,17 @@ public class FachadaPartida implements IFachadaPartida {
 
     @Override
     public synchronized boolean retirarJugadorDesconectado(String idJugador) {
+        boolean enCurso = "EN_CURSO".equals(juego.obtenerEstadoJuego());
         if (!juego.retirarJugadorDesconectado(idJugador)) {
             return false;
         }
         mensajeEvento = null;
+        if (enCurso) {
+            mensajeEvento = nombreJugador(idJugador) + " abandonó la partida.";
+            if ("FINALIZADO".equals(juego.obtenerEstadoJuego())) {
+                mensajeEvento += " " + nombreJugador(juego.getIdGanador()) + " gana por ser el único jugador.";
+            }
+        }
         version++;
         return true;
     }
